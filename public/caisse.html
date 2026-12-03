@@ -157,6 +157,7 @@
   <button class="tbtn" id="btnDoc" disabled style="opacity:.45">Reçu</button>
   <button class="tbtn" id="btnArticles">Articles</button>
   <button class="tbtn" id="btnDay">Journée</button>
+  <button class="tbtn" id="btnCalc">🧮</button>
   <button class="tbtn" id="btnStats">Stats</button>
   <button class="tbtn" id="btnBorne">🖥️ Borne</button>
   <button class="tbtn" id="btnInstall" style="display:none;background:var(--cr);color:var(--bd)">Installer l'app</button>
@@ -407,33 +408,73 @@ function freePricePrompt(){
   var ov=document.createElement("div"); ov.className="ov";
   ov.innerHTML='<div class="card">'
     +'<h3 style="text-align:center;">✏️ Prix libre</h3>'
-    +'<div class="sub" style="text-align:center;margin-top:2px;">Saisissez le montant, et un libellé si besoin.</div>'
-    +'<label style="font-size:12px;color:var(--is);margin-top:14px;display:block;text-align:center;">Montant (€)</label>'
-    +'<input class="fi" id="fpEur" inputmode="decimal" placeholder="0,00" style="font-size:34px;text-align:center;margin-top:6px;" />'
+    +'<div class="sub" style="text-align:center;margin-top:2px;">Quantité × prix unitaire (ex : 8 × 1,50). Libellé si besoin.</div>'
+    +'<div style="display:flex;gap:10px;margin-top:14px;align-items:flex-end;">'
+      +'<div style="flex:0 0 90px;"><label style="font-size:12px;color:var(--is);display:block;text-align:center;">Quantité</label><input class="fi" id="fpQty" inputmode="numeric" value="1" style="font-size:30px;text-align:center;margin-top:6px;" /></div>'
+      +'<div style="flex:1;"><label style="font-size:12px;color:var(--is);display:block;text-align:center;">Prix unitaire (€)</label><input class="fi" id="fpEur" inputmode="decimal" placeholder="0,00" style="font-size:30px;text-align:center;margin-top:6px;" /></div>'
+    +'</div>'
     +'<input class="fi" id="fpLbl" placeholder="Libellé (optionnel) — ex : Divers, Pain spécial…" style="margin-top:12px;" />'
     +'<div id="fpCalc" style="text-align:center;margin-top:16px;min-height:30px;"></div>'
-    +'<button class="big ok" id="fpGo" style="margin-top:8px;" disabled>Ajouter</button>'
+    +'<button class="big ok" id="fpGo" style="margin-top:8px;" disabled>Ajouter au ticket</button>'
     +'<button class="big ghost" id="fpCancel" style="margin-top:10px;">Annuler</button>'
     +'</div>';
   document.body.appendChild(ov);
-  var inp=ov.querySelector("#fpEur"), lbl=ov.querySelector("#fpLbl"), go=ov.querySelector("#fpGo"), calc=ov.querySelector("#fpCalc");
-  function amount(){ return Math.round((parseFloat(String(inp.value).replace(",",".").replace(/[^\d.]/g,""))||0)*100)/100; }
-  function paint(){ var v=amount();
-    if(v>0){ calc.innerHTML='<b style="color:var(--bd);font-size:26px;">'+eur(v)+'</b>'; go.disabled=false; }
-    else { calc.innerHTML='<span style="color:var(--is);font-size:13px;">Saisissez un montant.</span>'; go.disabled=true; }
+  var inp=ov.querySelector("#fpEur"), qty=ov.querySelector("#fpQty"), lbl=ov.querySelector("#fpLbl"), go=ov.querySelector("#fpGo"), calc=ov.querySelector("#fpCalc");
+  function unit(){ return Math.round((parseFloat(String(inp.value).replace(",",".").replace(/[^\d.]/g,""))||0)*100)/100; }
+  function qnt(){ return Math.max(1, parseInt(String(qty.value).replace(/[^\d]/g,""),10)||1); }
+  function paint(){ var u=unit(), q=qnt();
+    if(u>0){ calc.innerHTML=q+' × '+eur(u)+' = <b style="color:var(--bd);font-size:26px;display:block;margin-top:2px;">'+eur(Math.round(u*q*100)/100)+'</b>'; go.disabled=false; }
+    else { calc.innerHTML='<span style="color:var(--is);font-size:13px;">Saisissez un prix unitaire.</span>'; go.disabled=true; }
   }
-  function add(){ var v=amount(); if(v<=0) return; ov.remove();
+  function add(){ var u=unit(); if(u<=0) return; ov.remove();
     var name=(lbl.value||"").trim() || "Prix libre";
-    ticket.push({ id:"f"+(++lineSeq), name:name, price:v, cost:0, qty:1 });
+    ticket.push({ id:"f"+(++lineSeq), name:name, price:u, cost:0, qty:qnt() });
     renderTicket();
   }
-  inp.addEventListener("input", paint);
-  inp.addEventListener("keydown", function(e){ if(e.key==="Enter" && amount()>0){ go.click(); } });
-  lbl.addEventListener("keydown", function(e){ if(e.key==="Enter" && amount()>0){ go.click(); } });
+  inp.addEventListener("input", paint); qty.addEventListener("input", paint);
+  inp.addEventListener("keydown", function(e){ if(e.key==="Enter" && unit()>0){ go.click(); } });
+  lbl.addEventListener("keydown", function(e){ if(e.key==="Enter" && unit()>0){ go.click(); } });
   ov.querySelector("#fpCancel").onclick=function(){ ov.remove(); };
   go.onclick=add;
   paint();
   setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 60);
+}
+/* ───────── Calculatrice (avec ajout direct au ticket) ───────── */
+function openCalc(){
+  var ov=document.createElement("div"); ov.className="ov";
+  var keys=["C","⌫","÷","×","7","8","9","−","4","5","6","+","1","2","3","=","0",".","","+/-"];
+  var grid=keys.map(function(k){
+    if(k==="") return '<span></span>';
+    var bg = /[C⌫÷×−+=]/.test(k) ? 'background:var(--bs);color:var(--bd);' : (k==="+/-"?'background:var(--bs);color:var(--bd);':'');
+    if(k==="=") bg='background:var(--gn,#4A7C59);color:#fff;';
+    return '<button class="calck" data-k="'+k+'" style="font-size:22px;padding:16px 0;border:none;border-radius:10px;cursor:pointer;'+bg+'">'+k+'</button>';
+  }).join("");
+  ov.innerHTML='<div class="card" style="max-width:340px;">'
+    +'<h3 style="text-align:center;">🧮 Calculatrice</h3>'
+    +'<input class="fi" id="calcD" value="0" readonly style="font-size:30px;text-align:right;margin-top:12px;background:#fff;" />'
+    +'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px;">'+grid+'</div>'
+    +'<button class="big ok" id="calcAdd" style="margin-top:12px;">➕ Ajouter au ticket (Prix libre)</button>'
+    +'<button class="big ghost" id="calcClose" style="margin-top:10px;">Fermer</button>'
+    +'</div>';
+  document.body.appendChild(ov);
+  var d=ov.querySelector("#calcD"); var expr="";
+  function show(){ d.value = expr==="" ? "0" : expr.replace(/\*/g,"×").replace(/\//g,"÷").replace(/-/g,"−"); }
+  function calcVal(){ var e=expr.replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-"); if(!/^[-+*/.\d\s]+$/.test(e)||e==="") return null; try{ var r=Function('"use strict";return ('+e+')')(); return (typeof r==="number"&&isFinite(r))?Math.round(r*100)/100:null; }catch(_){ return null; } }
+  ov.querySelectorAll(".calck").forEach(function(b){ b.onclick=function(){
+    var k=b.getAttribute("data-k");
+    if(k==="C"){ expr=""; }
+    else if(k==="⌫"){ expr=expr.slice(0,-1); }
+    else if(k==="="){ var v=calcVal(); if(v!=null) expr=String(v); }
+    else if(k==="+/-"){ var v=calcVal(); if(v!=null) expr=String(Math.round(-v*100)/100); }
+    else if("+−×÷".indexOf(k)>=0){ if(expr==="") return; var last=expr.slice(-1); if("+-×÷*/".indexOf(last)>=0) expr=expr.slice(0,-1); expr+=({"×":"*","÷":"/","−":"-"}[k]||k); }
+    else { expr+=k; }
+    show();
+  }; });
+  ov.querySelector("#calcClose").onclick=function(){ ov.remove(); };
+  ov.querySelector("#calcAdd").onclick=function(){ var v=calcVal(); if(v==null){ var raw=parseFloat(String(expr).replace(",",".")); v=isFinite(raw)?Math.round(raw*100)/100:null; } if(v==null||v<=0){ toast("Résultat invalide"); return; }
+    ticket.push({ id:"f"+(++lineSeq), name:"Prix libre", price:v, cost:0, qty:1 }); renderTicket(); ov.remove(); toast("➕ "+eur(v)+" ajouté au ticket");
+  };
+  show();
 }
 /* Menu des déclinaisons d'un pain (baguette, 500 g, 1 kg, au poids…) */
 function openDeclinaisons(prods){
@@ -1202,6 +1243,7 @@ function exportStats(s, label){
   rows.push(["","Total CA", Math.round(s.caTotal*100)/100, Math.round(s.coutTotal*100)/100, Math.round(s.margeTotal*100)/100]);
   exportXLSX(rows, "stats-ventes_"+label.replace(/[^a-z0-9]+/gi,"-").toLowerCase()+".xlsx");
 }
+document.getElementById("btnCalc").onclick = function(){ openCalc(); };
 document.getElementById("btnStats").onclick = function(){
   var ov=document.createElement("div"); ov.className="ov";
   ov.innerHTML='<div class="card" style="max-width:520px;"><h3>Statistiques de ventes</h3>'
