@@ -2485,6 +2485,7 @@ async function openBoxDetail(id, name) {
   const prod = allProducts.find(p => p.id === id);
   const photoInput = document.getElementById("prod-photo-inp");
   if (photoInput) photoInput.value = (prod && prod.photo) || "";
+  renderProdPhotoPrev(prod && prod.photo);
   // Charger contenu et options
   const [contents, options] = await Promise.all([
     sbFetch(`box_contents?product_id=eq.${id}&order=position.asc`),
@@ -2499,8 +2500,44 @@ async function saveProdPhoto() {
   const url = document.getElementById("prod-photo-inp").value.trim();
   await sbFetch(`products?id=eq.${currentBoxId}`, {method:"PATCH", body:JSON.stringify({photo: url || null})});
   allProducts = allProducts.map(p => p.id === currentBoxId ? {...p, photo: url || null} : p);
+  renderProdPhotoPrev(url);
   const btn = document.getElementById("prod-photo-btn");
   if (btn) { btn.textContent = "✓ Enregistré"; setTimeout(()=>{ btn.textContent = "Enregistrer"; }, 1500); }
+}
+function renderProdPhotoPrev(url){ var p=document.getElementById("prod-photo-prev"); if(p) p.innerHTML = url ? '<img src="'+String(url).replace(/"/g,"&quot;")+'" alt="" onerror="this.remove()" style="max-height:120px;border-radius:10px;border:1px solid var(--bs)">' : ''; }
+/* ───────── Téléversement direct des photos produits (Supabase Storage) ───────── */
+function compressImage(file, maxDim, quality){
+  return new Promise(function(res,rej){
+    var url=URL.createObjectURL(file), img=new Image();
+    img.onload=function(){
+      var w=img.width,h=img.height, s=Math.min(1, maxDim/Math.max(w,h));
+      var cw=Math.max(1,Math.round(w*s)), ch=Math.max(1,Math.round(h*s));
+      var c=document.createElement("canvas"); c.width=cw; c.height=ch;
+      c.getContext("2d").drawImage(img,0,0,cw,ch);
+      URL.revokeObjectURL(url);
+      c.toBlob(function(b){ b?res(b):rej(new Error("compression")); }, "image/jpeg", quality);
+    };
+    img.onerror=function(){ URL.revokeObjectURL(url); rej(new Error("image illisible")); };
+    img.src=url;
+  });
+}
+async function uploadToStorage(blob){
+  var name="prod-"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+".jpg";
+  var r=await fetch(SB+"/storage/v1/object/product-photos/"+name, { method:"POST", headers:{ apikey:KEY, Authorization:"Bearer "+KEY, "Content-Type":"image/jpeg", "x-upsert":"true" }, body:blob });
+  if(!r.ok){ var t=""; try{ t=await r.text(); }catch(e){} throw new Error("stockage refusé ("+r.status+") — avez-vous exécuté product-photos.sql ? "+t.slice(0,120)); }
+  return SB+"/storage/v1/object/public/product-photos/"+name;
+}
+// Ouvre le sélecteur de photo (appareil/galerie), compresse, téléverse, puis rappelle cb(url).
+function pickPhoto(btn, cb){
+  var inp=document.createElement("input"); inp.type="file"; inp.accept="image/*"; inp.style.display="none";
+  document.body.appendChild(inp);
+  inp.onchange=async function(){
+    var f=inp.files&&inp.files[0]; inp.remove(); if(!f) return;
+    var old = btn?btn.textContent:""; if(btn){ btn.disabled=true; btn.textContent="⏳ Envoi…"; }
+    try{ var blob=await compressImage(f,1000,0.82); var u=await uploadToStorage(blob); cb(u); if(btn){ btn.textContent="✓ Ajoutée"; setTimeout(function(){ btn.textContent=old; btn.disabled=false; },1500); } }
+    catch(e){ alert("Téléversement impossible : "+(e.message||e)); if(btn){ btn.textContent=old; btn.disabled=false; } }
+  };
+  inp.click();
 }
 function closeBoxModal() {
   document.getElementById("box-modal").style.display = "none";
@@ -2690,8 +2727,11 @@ function deliveryCard(r){
           <input class="fi" id="subtitle-${r.id}" value="${(r.subtitle||"").replace(/"/g,"&quot;")}" style="margin-top:6px;width:100%">
         </div>
         <div>
-          <label style="font-size:10px;letter-spacing:.12em;color:var(--is)">PHOTO DU CHAPITRE (URL)</label>
-          <input class="fi" id="photo-${r.id}" value="${(r.photo||"").replace(/"/g,"&quot;")}" placeholder="https://…" style="margin-top:6px;width:100%">
+          <label style="font-size:10px;letter-spacing:.12em;color:var(--is)">PHOTO (URL ou 📷)</label>
+          <div style="display:flex;gap:6px;margin-top:6px">
+            <input class="fi" id="photo-${r.id}" value="${(r.photo||"").replace(/"/g,"&quot;")}" placeholder="https://… ou cliquez 📷" style="flex:1">
+            <button type="button" class="btn bg bsm" onclick="pickPhoto(this,function(u){document.getElementById('photo-${r.id}').value=u;})" title="Téléverser une photo">📷</button>
+          </div>
         </div>
       </div>
       <div style="margin-bottom:1rem">
@@ -2901,10 +2941,12 @@ async function exportCSV(){
 
     <!-- Photo d'illustration du produit -->
     <p class="sl-label">PHOTO D'ILLUSTRATION</p>
-    <div style="display:flex;gap:8px;margin-bottom:1.5rem">
-      <input class="fi" id="prod-photo-inp" placeholder="https://… (URL de l'image)" style="flex:1" />
+    <div style="display:flex;gap:8px;margin-bottom:.5rem;flex-wrap:wrap">
+      <input class="fi" id="prod-photo-inp" placeholder="URL de l'image, ou cliquez 📷" style="flex:1;min-width:160px" />
+      <button class="btn bg bsm" onclick="pickPhoto(this,function(u){document.getElementById('prod-photo-inp').value=u;saveProdPhoto();})">📷 Téléverser</button>
       <button class="btn bp bsm" id="prod-photo-btn" onclick="saveProdPhoto()">Enregistrer</button>
     </div>
+    <div id="prod-photo-prev" style="margin-bottom:1.5rem"></div>
 
     <!-- Contenu -->
     <p class="sl-label">CONTENU DE L'INSTANT</p>
