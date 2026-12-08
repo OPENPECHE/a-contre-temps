@@ -96,7 +96,7 @@
   </div>
 </nav>
 <div class="wrap">
-  <div class="steps"><div class="s on" data-s="1"></div><div class="s" data-s="2"></div></div>
+  <div class="steps" style="display:none"><div class="s on" data-s="1"></div><div class="s" data-s="2"></div></div>
 
   <!-- Étape 1 : boutique -->
   <div class="page on" id="p1">
@@ -224,6 +224,7 @@ function bar(){
 /* ---- Navigation ---- */
 function show(n){ ["p1","p2"].forEach(function(id,i){ document.getElementById(id).classList.toggle("on",i===n-1); });
   document.querySelectorAll(".steps .s").forEach(function(s){ s.classList.toggle("on",Number(s.getAttribute("data-s"))<=n); });
+  var st=document.querySelector(".steps"); if(st) st.style.display = (n===2 ? "flex" : "none");
   window.scrollTo(0,0); }
 document.getElementById("goPay").onclick=function(){ if(count()<=0) return; paintRecap(); try{ var ph=localStorage.getItem("acontretemps_phone"); if(ph&&!document.getElementById("coPhone").value) document.getElementById("coPhone").value=ph; }catch(e){} document.getElementById("bar").classList.remove("on"); show(2); };
 document.getElementById("bk2").onclick=function(){ show(1); bar(); };
