@@ -57,6 +57,11 @@
   .scard .sin{padding:10px 12px;}
   .scard .snm{font-size:13.5px;color:var(--bd);font-weight:600;line-height:1.3;}
   .scard .spr{font-family:var(--serif);font-size:15px;margin-top:4px;}
+  .engage{margin-top:40px;padding:22px 24px;background:var(--pp);border:1px solid var(--bs);border-radius:16px;}
+  .engage h2{font-family:var(--serif);color:var(--bd);font-size:19px;margin:0 0 12px;}
+  .engage ul{list-style:none;margin:0;padding:0;display:grid;gap:10px;}
+  .engage li{font-size:14px;line-height:1.5;color:var(--ink);padding-left:22px;position:relative;}
+  .engage li:before{content:"✓";position:absolute;left:0;color:var(--gn);font-weight:700;}
   .state{max-width:600px;margin:40px auto;text-align:center;color:var(--is);padding:0 16px;}
   footer{text-align:center;font-size:12px;color:var(--is);padding:28px 16px;}
   footer a{color:var(--b);text-decoration:none;}
@@ -114,6 +119,12 @@ function render(){
    +'<a class="back" href="/boutique">← Continuer mes achats</a>'
    +'</div></div>'
    +'<div class="sugg" id="sugg" style="display:none"><h2>Vous aimerez aussi</h2><div class="sgrid" id="sgrid"></div></div>'
+   +'<div class="engage"><h2>Notre engagement</h2><ul>'
+   +'<li><b>Fait maison au fournil</b> — notre biscuiterie « Les Diamants du Fournil » et notre pain d\'épices sont pétris et cuits sur place à Gerzat, près de Clermont-Ferrand.</li>'
+   +'<li><b>Farines bio</b> — nos recettes maison sont élaborées à partir de farines issues de l\'agriculture biologique.</li>'
+   +'<li><b>Artisans & producteurs d\'Auvergne</b> — pour le reste de notre épicerie fine (confitures, infusions, miels, pâtes de fruits…), nous privilégions des fournisseurs proches et de confiance.</li>'
+   +'<li><b>Expédié partout en France</b> — soigneusement emballé, livré 6,90 € (offert dès 49 €).</li>'
+   +'</ul></div>'
    +'</div>';
   var qn=document.getElementById("qn");
   document.getElementById("qm").onclick=function(){ if(qty>1){qty--;qn.textContent=qty;} };
