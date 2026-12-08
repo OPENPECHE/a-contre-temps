@@ -125,13 +125,6 @@
   </div>
 </div>
 
-<div class="modal-ov" id="detailModal" onclick="if(event.target===this)closeDetail()">
-  <div class="dm-sheet">
-    <button class="dm-close" onclick="closeDetail()" aria-label="Fermer">✕</button>
-    <div class="dm-body"></div>
-  </div>
-</div>
-
 <footer>
   à contre-temps — Fournil vivant · Gerzat (63360) · <a href="tel:+33601482890">06 01 48 28 90</a><br>
   <a href="/biscuiterie-clermont-ferrand">En savoir plus</a> · <a href="/mentions-legales">Mentions légales</a> · <a href="/cgv">CGV</a>
@@ -145,7 +138,10 @@ function eur(n){ return (Math.round(n*100)/100).toFixed(2).replace(".",",")+" �
 function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"})[c];}); }
 
 var PORT=6.90, FRANCO=49;      // frais de port · franchise de port
-var cart={}, articlesById={}, state={addr:null};
+var CART_KEY="act_cart";
+function getCart(){ try{ return JSON.parse(localStorage.getItem(CART_KEY)||"{}"); }catch(e){ return {}; } }
+function saveCart(){ try{ localStorage.setItem(CART_KEY, JSON.stringify(cart)); }catch(e){} }
+var cart=getCart(), articlesById={}, state={addr:null};
 
 /* ---- Chargement produits (📦 expédition) ---- */
 function load(){
@@ -169,17 +165,17 @@ function load(){
       list.forEach(function(p){ articlesById[p.id]=p; });
       box.innerHTML=list.map(function(p){
         var w=p.weight_g?(Number(p.weight_g)>=1000?(Number(p.weight_g)/1000)+" kg":Number(p.weight_g)+" g"):"";
-        var oc=' onclick="openDetail(\''+p.id+'\')" style="cursor:pointer"';
-        return '<div class="prod"><div class="ph"'+oc+'>🍪'+(p.photo?'<img src="'+esc(p.photo)+'" alt="'+esc(p.name)+'" onerror="this.remove()" />':'')+'</div><div class="in"'+oc+'><div class="nm">'+esc(p.name)+'</div>'
+        var href="/produit?id="+encodeURIComponent(p.id);
+        return '<div class="prod"><a class="ph" href="'+href+'">🍪'+(p.photo?'<img src="'+esc(p.photo)+'" alt="'+esc(p.name)+'" onerror="this.remove()" />':'')+'</a><a class="in" href="'+href+'" style="text-decoration:none;color:inherit"><div class="nm">'+esc(p.name)+'</div>'
           +(p.description?'<div class="ds">'+esc(p.description)+'</div>':'')
-          +'<div class="pr">'+eur(p.price)+(w?' <span style="font-weight:400;color:var(--is);font-size:12px">· '+w+'</span>':'')+' <span style="font-weight:400;color:var(--b);font-size:11px">· voir ›</span></div></div>'
+          +'<div class="pr">'+eur(p.price)+(w?' <span style="font-weight:400;color:var(--is);font-size:12px">· '+w+'</span>':'')+' <span style="font-weight:400;color:var(--b);font-size:11px">· voir la fiche ›</span></div></a>'
           +'<div class="step" data-k="'+p.id+'"><button data-mz hidden>−</button><span class="q" data-q hidden>0</span><button class="add" data-add>Ajouter</button></div></div>';
       }).join("");
-      bindSteps();
+      bindSteps(); bar();
     }).catch(function(){ document.getElementById("prodList").innerHTML='<div class="card" style="text-align:center;color:var(--rd)">Chargement impossible. Réessayez.</div>'; });
 }
 function cartQty(key){ return cart[key]?cart[key].qty:0; }
-function cartSetQty(key,q){ var p=articlesById[key]; if(!p) return; if(q<=0) delete cart[key]; else cart[key]={id:key,name:p.name,price:Number(p.price)||0,qty:q,weight_g:p.weight_g||null}; refreshSteps(); bar(); }
+function cartSetQty(key,q){ var p=articlesById[key]; if(!p) return; if(q<=0) delete cart[key]; else cart[key]={id:key,name:p.name,price:Number(p.price)||0,qty:q,weight_g:p.weight_g||null}; saveCart(); refreshSteps(); bar(); }
 function drawOneStep(st){ var key=st.getAttribute("data-k"); var q=cartQty(key); var mz=st.querySelector("[data-mz]"),qn=st.querySelector("[data-q]"),add=st.querySelector("[data-add]"); if(!add)return;
   if(q>0){ if(mz)mz.hidden=false; if(qn){qn.hidden=false;qn.textContent=q;} add.textContent=add.getAttribute("data-full")?("✓ "+q+" au panier"):"+"; } else { if(mz)mz.hidden=true; if(qn)qn.hidden=true; add.textContent=add.getAttribute("data-full")?"Ajouter au panier":"Ajouter"; } }
 function refreshSteps(){ document.querySelectorAll(".step[data-k]").forEach(drawOneStep); }
@@ -284,6 +280,7 @@ function finishOrder(info){
     .then(function(d){ var saved=(d&&d[0])?d[0]:order; fetch("/api/send-email",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({order:saved})}).catch(function(){}); showSuccess(info); });
 }
 function showSuccess(info){
+  cart={}; saveCart();
   document.querySelector(".wrap").innerHTML='<div class="ok-screen"><div style="font-size:46px;">🍪</div><div class="big">Paiement confirmé&nbsp;!</div>'
     +'<p style="color:var(--is);">Merci '+esc(info.name.split(" ")[0])+'. Votre colis de biscuiterie sera préparé au fournil et expédié à&nbsp;:</p>'
     +'<p style="margin-top:8px;">📍 '+esc(info.addr)+'</p>'
