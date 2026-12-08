@@ -38,6 +38,7 @@
     { "source": "/pain-petit-epeautre-clermont-ferrand", "destination": "/pain-petit-epeautre-clermont-ferrand.html" },
     { "source": "/pain-complet-levain-clermont-ferrand", "destination": "/pain-complet-levain-clermont-ferrand.html" },
     { "source": "/boutique", "destination": "/boutique.html" },
+    { "source": "/bon-cadeau", "destination": "/bon-cadeau.html" },
     { "source": "/biscuiterie", "destination": "/biscuiterie.html" },
     { "source": "/biscuiterie-clermont-ferrand", "destination": "/biscuiterie-clermont-ferrand.html" },
     { "source": "/brunch-mariage-clermont-ferrand", "destination": "/brunch-mariage-clermont-ferrand.html" },

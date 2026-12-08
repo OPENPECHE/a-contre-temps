@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Votre bon cadeau — à contre-temps</title>
+<meta name="robots" content="noindex, nofollow" />
+<link rel="icon" type="image/png" href="/icons/icon-192.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+:root{--bd:#3E5A70;--b:#7894AC;--cr:#F3E7DA;--pp:#FBF8F4;--ink:#2B2925;--is:rgba(43,41,37,.6);--ru:#A6713F;--rd:#B0402F;--serif:'Fraunces',Georgia,serif;--sans:'Outfit',system-ui,sans-serif;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--sans);color:var(--ink);background:#E7EBEF;line-height:1.5;padding:26px 14px;-webkit-font-smoothing:antialiased;}
+.toolbar{max-width:760px;margin:0 auto 18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+.btn{background:var(--bd);color:var(--cr);border:none;border-radius:999px;padding:12px 24px;font-size:13px;letter-spacing:.06em;font-family:var(--sans);cursor:pointer;font-weight:600;text-decoration:none;display:inline-block;}
+.btn.ghost{background:#fff;color:var(--bd);border:1px solid #cdd7df;}
+.cert{max-width:760px;margin:0 auto;background:var(--pp);border-radius:20px;overflow:hidden;box-shadow:0 18px 50px rgba(62,90,112,.22);}
+.band{background:var(--b);text-align:center;padding:26px 24px 24px;}
+.band img{width:230px;max-width:66%;height:auto;display:block;margin:0 auto;}
+.body{position:relative;padding:40px 44px 36px;text-align:center;}
+.frame{position:absolute;inset:16px;border:1.5px solid #D8C9B2;border-radius:12px;pointer-events:none;}
+.frame:before,.frame:after{content:"\2766";position:absolute;color:var(--ru);font-size:16px;left:50%;transform:translateX(-50%);background:var(--pp);padding:0 8px;}
+.frame:before{top:-11px;} .frame:after{bottom:-11px;}
+.inner{position:relative;}
+.eyebrow{font-size:12px;letter-spacing:.32em;text-transform:uppercase;color:var(--ru);margin-bottom:6px;}
+h1{font-family:var(--serif);font-weight:400;font-style:italic;color:var(--bd);font-size:clamp(26px,6vw,34px);line-height:1.1;margin:4px 0 2px;}
+.val{font-family:var(--serif);font-size:15px;color:var(--ink);margin-top:10px;}
+.val b{color:var(--ru);}
+.forline{font-size:14px;color:var(--is);margin-top:14px;}
+.forline b{color:var(--bd);font-family:var(--serif);font-style:italic;font-size:17px;}
+.msg{font-family:var(--serif);font-style:italic;color:var(--ink);font-size:15px;margin:16px auto 0;max-width:440px;}
+.codebox{margin:22px auto 6px;display:inline-block;background:#fff;border:1.5px dashed var(--b);border-radius:14px;padding:14px 26px;}
+.codebox .k{font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--is);}
+.codebox .c{font-family:'Fraunces',monospace;font-weight:600;font-size:clamp(20px,5vw,26px);letter-spacing:.1em;color:var(--bd);margin-top:3px;}
+.how{font-size:12px;color:var(--is);line-height:1.7;margin-top:18px;}
+.how b{color:var(--bd);}
+.used{display:inline-block;margin-top:10px;background:#EDE7DF;color:#8A857E;border-radius:999px;padding:5px 14px;font-size:12px;}
+.sign{display:flex;justify-content:space-between;align-items:flex-end;margin-top:26px;gap:16px;}
+.sign .by{font-size:12px;color:var(--is);text-align:left;}
+.sign .by b{color:var(--ink);}
+.sign .heart{font-size:30px;color:var(--b);}
+.state{max-width:760px;margin:0 auto;background:#fff;border-radius:16px;padding:40px 24px;text-align:center;color:var(--is);}
+@media print{ body{background:#fff;padding:0;} .toolbar{display:none;} .cert{box-shadow:none;max-width:100%;border-radius:0;} @page{margin:12mm;} }
+</style>
+</head>
+<body>
+<div id="app"><div class="state">Chargement de votre bon cadeau…</div></div>
+<script>
+function esc(s){return String(s==null?"":s).replace(/[&<>]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];});}
+function money(n){return (Math.round((Number(n)||0)*100)/100).toFixed(2).replace(".",",").replace(",00","")+" €";}
+function getCode(){ try{ return (new URLSearchParams(location.search).get("code")||"").trim().toUpperCase(); }catch(e){ return ""; } }
+function fail(msg){ document.getElementById("app").innerHTML='<div class="state"><div style="font-size:40px">🎁</div><p style="margin-top:10px">'+esc(msg)+'</p><p style="margin-top:14px"><a class="btn ghost" href="/offrir">Offrir un brunch</a></p></div>'; }
+function render(v){
+  var persTxt = v.persons ? ("Un brunch pour "+(Number(v.persons)>1?v.persons+" personnes":"une personne")) : ("Un bon de "+money(v.amount));
+  var used = v.status && v.status!=="active";
+  document.getElementById("app").innerHTML=
+    '<div class="toolbar"><button class="btn" onclick="window.print()">🖨 Imprimer / Enregistrer en PDF</button></div>'
+    +'<div class="cert"><div class="band"><img src="/logo-email.jpg" alt="à contre-temps"></div><div class="body"><div class="frame"></div><div class="inner">'
+    +'<div class="eyebrow">Bon Cadeau</div>'
+    +'<h1>'+esc(persTxt)+'</h1>'
+    +'<div class="val">d’une valeur de <b>'+money(v.amount)+'</b></div>'
+    +(v.recipient_name?'<div class="forline">Pour <b>'+esc(v.recipient_name)+'</b></div>':'')
+    +(v.message?'<div class="msg">« '+esc(v.message)+' »</div>':'')
+    +'<div class="codebox"><div class="k">Votre code</div><div class="c">'+esc(v.code)+'</div></div>'
+    +(used?'<div class="used">✓ Ce bon a déjà été utilisé</div>':'')
+    +'<div class="how">À utiliser sur <b>fournilvivant.fr</b> — saisissez ce code au moment du paiement.<br>Valable 1 an · sur toute commande · non remboursable, non échangeable contre espèces.</div>'
+    +'<div class="sign"><div class="by">'+(v.buyer_name?('Offert avec le cœur par<br><b>'+esc(v.buyer_name)+'</b>'):'Offert avec le cœur')+'</div><div class="heart">♡</div></div>'
+    +'</div></div></div>';
+}
+(function(){
+  var code=getCode();
+  if(!code){ fail("Lien incomplet : aucun code de bon cadeau."); return; }
+  fetch("/api/voucher",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"get",code:code})})
+    .then(function(r){return r.json();}).then(function(j){
+      if(!j||!j.ok||!j.voucher){ fail("Bon cadeau introuvable. Vérifiez le lien ou le code."); return; }
+      render(j.voucher);
+    }).catch(function(){ fail("Impossible de charger le bon cadeau. Réessayez."); });
+})();
+</script>
+</body>
+</html>

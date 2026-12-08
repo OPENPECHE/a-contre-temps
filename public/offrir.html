@@ -77,9 +77,14 @@
   </div>
 
   <div class="card">
-    <p style="font-family:var(--serif);font-size:17px;color:var(--bd);">Pour qui&nbsp;? <span style="font-size:13px;color:var(--is);font-family:var(--sans);">(facultatif)</span></p>
-    <label>Nom du destinataire</label><input class="fi" id="rName" placeholder="Prénom de la personne" />
-    <label>Son e-mail — pour lui envoyer le bon directement</label><input class="fi" id="rMail" type="email" placeholder="facultatif" />
+    <p style="font-family:var(--serif);font-size:17px;color:var(--bd);">Comment souhaitez-vous l'offrir&nbsp;?</p>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+      <label style="display:flex;align-items:center;gap:10px;cursor:pointer;border:1px solid var(--bs);border-radius:10px;padding:11px 12px;font-size:14px"><input type="radio" name="dmode" value="email" checked onchange="updMode()" style="width:18px;height:18px"> 📧 L'envoyer par e-mail au bénéficiaire</label>
+      <label style="display:flex;align-items:center;gap:10px;cursor:pointer;border:1px solid var(--bs);border-radius:10px;padding:11px 12px;font-size:14px"><input type="radio" name="dmode" value="print" onchange="updMode()" style="width:18px;height:18px"> 🖨️ Je l'imprime et je l'offre en main propre</label>
+    </div>
+    <label style="margin-top:14px">Nom du destinataire <span style="font-weight:400;color:var(--is)">(apparaît sur le bon)</span></label>
+    <input class="fi" id="rName" placeholder="Prénom de la personne" />
+    <div id="rMailWrap"><label>Son e-mail — pour lui envoyer le bon</label><input class="fi" id="rMail" type="email" placeholder="destinataire@email.fr" /></div>
     <label>Votre petit mot</label><textarea class="fi" id="msg" rows="3" maxlength="400" placeholder="Joyeux anniversaire ! Régale-toi…"></textarea>
   </div>
 
@@ -107,14 +112,21 @@ paint();
 document.getElementById("minus").onclick=function(){ if(persons>1){persons--;paint();} };
 document.getElementById("plus").onclick=function(){ if(persons<20){persons++;paint();} };
 
+function mode(){ var r=document.querySelector('input[name="dmode"]:checked'); return r?r.value:"email"; }
+function updMode(){ var w=document.getElementById("rMailWrap"); if(w) w.style.display = mode()==="print" ? "none" : "block"; }
 function collect(){
   var err=document.getElementById("err"); err.textContent="";
   var bn=document.getElementById("bName").value.trim(), bm=document.getElementById("bMail").value.trim();
   if(!bn){ err.textContent="Indiquez votre nom."; return null; }
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(bm)){ err.textContent="Votre e-mail n'est pas valide."; return null; }
+  var md=mode();
   var rm=document.getElementById("rMail").value.trim();
-  if(rm && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rm)){ err.textContent="L'e-mail du destinataire n'est pas valide."; return null; }
-  return { buyer_name:bn, buyer_email:bm, recipient_name:document.getElementById("rName").value.trim(), recipient_email:rm, message:document.getElementById("msg").value.trim(), amount:value(), persons:persons };
+  if(md==="print"){ rm=""; }
+  else {
+    if(!rm){ err.textContent="Indiquez l'e-mail du bénéficiaire (ou choisissez « je l'imprime »)."; return null; }
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rm)){ err.textContent="L'e-mail du destinataire n'est pas valide."; return null; }
+  }
+  return { buyer_name:bn, buyer_email:bm, recipient_name:document.getElementById("rName").value.trim(), recipient_email:rm, message:document.getElementById("msg").value.trim(), amount:value(), persons:persons, delivery_mode:md };
 }
 function loadSumUpSDK(cb){ if(window.SumUpCard) return cb(); var s=document.createElement("script"); s.src="https://gateway.sumup.com/gateway/ecom/card/v2/sdk.js"; s.onload=function(){cb();}; s.onerror=function(){cb();}; document.head.appendChild(s); }
 
@@ -169,7 +181,8 @@ function success(code, info){
     +'<div class="codebox">'+esc(code)+'</div>'
     +'<p class="sub">Valeur : <strong>'+eur(info.amount)+'</strong> · brunch pour '+info.persons+' personne'+(info.persons>1?'s':'')+'.</p>'
     +'<p class="sub" style="margin-top:10px;">Un e-mail avec le bon vous a été envoyé'+(info.recipient_email?' (et au destinataire)':'')+'. À utiliser sur la page de commande en saisissant le code au paiement.</p>'
-    +'<a href="/brunch-clermont-ferrand" class="btn" style="max-width:280px;margin:20px auto 0;text-decoration:none;text-align:center;">Voir le brunch</a></div>';
+    +'<a href="/bon-cadeau?code='+encodeURIComponent(code)+'" target="_blank" class="btn" style="max-width:320px;margin:20px auto 0;text-decoration:none;text-align:center;">🎁 Voir &amp; imprimer le bon cadeau</a>'
+    +'<a href="/brunch-clermont-ferrand" class="sub" style="display:block;margin:14px auto 0;text-align:center;color:var(--bd);text-decoration:none;">Voir le brunch →</a></div>';
   window.scrollTo(0,0);
 }
 </script>

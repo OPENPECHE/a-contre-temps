@@ -73,6 +73,16 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, amount: Number(v.amount) || 0 });
     }
 
+    // ── GET (pour la page /bon-cadeau imprimable — champs publics, par code) ──
+    if (action === "get") {
+      const code = String(b.code || "").trim().toUpperCase();
+      if (!code) return res.status(400).json({ ok: false, error: "Code manquant" });
+      const r = await sb("gift_vouchers?code=eq." + encodeURIComponent(code) + "&select=code,amount,persons,message,buyer_name,recipient_name,status,created_at&limit=1");
+      const d = await r.json(); const v = (Array.isArray(d) && d[0]) || null;
+      if (!v) return res.status(200).json({ ok: false, reason: "introuvable" });
+      return res.status(200).json({ ok: true, voucher: v });
+    }
+
     // ── LIST (back-office, protégé par le jeton admin) ───────────────────────
     if (action === "list") {
       if (!process.env.NEWSLETTER_TOKEN || b.token !== process.env.NEWSLETTER_TOKEN) {
