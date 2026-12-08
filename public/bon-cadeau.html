@@ -68,7 +68,7 @@ function render(v){
     +'<div class="sign"><div class="by">'+(v.buyer_name?('Offert avec le cœur par<br><b>'+esc(v.buyer_name)+'</b>'):'Offert avec le cœur')+'</div><div class="heart">♡</div></div>'
     +'</div></div></div>';
 }
-(function(){
+function loadVoucher(){
   var code=getCode();
   if(!code){ fail("Lien incomplet : aucun code de bon cadeau."); return; }
   fetch("/api/voucher",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"get",code:code})})
@@ -76,7 +76,8 @@ function render(v){
       if(!j||!j.ok||!j.voucher){ fail("Bon cadeau introuvable. Vérifiez le lien ou le code."); return; }
       render(j.voucher);
     }).catch(function(){ fail("Impossible de charger le bon cadeau. Réessayez."); });
-})();
+}
+loadVoucher();
 </script>
 </body>
 </html>

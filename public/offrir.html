@@ -67,6 +67,7 @@
       <button type="button" id="plus" aria-label="Plus">+</button>
     </div>
     <div class="val" id="val">—</div>
+    <p class="sub" id="zoneNote" style="text-align:center;background:var(--cr,#F3E7DA);border-radius:10px;padding:10px 12px;margin-top:12px;color:var(--bd,#3E5A70);">🚲 Valable pour un brunch <b>livré</b> dans un rayon de <b>25&nbsp;km autour de Clermont-Ferrand</b>.</p>
   </div>
 
   <div class="card">
@@ -108,6 +109,9 @@ function paint(){ document.getElementById("nb").textContent=persons; document.ge
 // Prix du brunch depuis le back-office (repli 29 €)
 fetch(SB_URL+"/rest/v1/products?id=eq.s1&select=price",{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}})
   .then(function(r){return r.json();}).then(function(d){ var p=(Array.isArray(d)&&d[0])||null; if(p&&Number(p.price)>0) UNIT=Number(p.price); paint(); }).catch(function(){ paint(); });
+// Rayon de livraison (pour la mention « valable dans X km »)
+fetch(SB_URL+"/rest/v1/delivery_zone?select=radius_km&limit=1",{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}})
+  .then(function(r){return r.json();}).then(function(d){ var z=(Array.isArray(d)&&d[0])||null; if(z&&z.radius_km){ var el=document.getElementById("zoneNote"); if(el) el.innerHTML='🚲 Valable pour un brunch <b>livré</b> dans un rayon de <b>'+z.radius_km+'&nbsp;km autour de Clermont-Ferrand</b>.'; } }).catch(function(){});
 paint();
 document.getElementById("minus").onclick=function(){ if(persons>1){persons--;paint();} };
 document.getElementById("plus").onclick=function(){ if(persons<20){persons++;paint();} };
