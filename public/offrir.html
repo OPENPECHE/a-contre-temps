@@ -149,6 +149,15 @@ function createVoucher(info){
       if(!j.ok || !j.code){ document.getElementById("sumupMount").innerHTML='<div class="card err">Paiement OK mais erreur de création du bon — contactez-nous au 06 01 48 28 90 (on régularise tout de suite).</div>'; return; }
       // e-mail du bon (acheteur + destinataire + notif)
       fetch("/api/send-email",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:"gift_voucher",voucher:Object.assign({code:j.code},info)})}).catch(function(){});
+      // trace l'achat comme une commande (visible au back-office)
+      try{
+        var order={ name:info.buyer_name, email:info.buyer_email, phone:null,
+          items:[{name:"🎁 Bon cadeau — Brunch pour "+info.persons+" ("+j.code+")", price:info.amount, qty:1}],
+          total:info.amount, status:"confirmed", shipping:"Bon cadeau à offrir",
+          payment_method:"Payé en ligne (SumUp)", paid:true,
+          note:"🎁 Bon cadeau brunch "+info.persons+" pers · code "+j.code+" · offert par "+info.buyer_name+(info.recipient_name?(" pour "+info.recipient_name):"")+" — PAYÉ EN LIGNE" };
+        fetch(SB_URL+"/rest/v1/orders",{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(order)}).catch(function(){});
+      }catch(e){}
       success(j.code, info);
     }).catch(function(){ document.getElementById("sumupMount").innerHTML='<div class="card err">Paiement OK mais erreur réseau — contactez-nous au 06 01 48 28 90.</div>'; });
 }

@@ -73,6 +73,17 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, amount: Number(v.amount) || 0 });
     }
 
+    // ── LIST (back-office, protégé par le jeton admin) ───────────────────────
+    if (action === "list") {
+      if (!process.env.NEWSLETTER_TOKEN || b.token !== process.env.NEWSLETTER_TOKEN) {
+        return res.status(401).json({ ok: false, error: "Jeton invalide" });
+      }
+      const r = await sb("gift_vouchers?select=code,amount,persons,status,buyer_name,buyer_email,recipient_name,recipient_email,message,created_at,redeemed_at,order_id&order=created_at.desc&limit=200");
+      const d = await r.json();
+      if (!r.ok) return res.status(500).json({ ok: false, error: d });
+      return res.status(200).json({ ok: true, vouchers: Array.isArray(d) ? d : [] });
+    }
+
     return res.status(400).json({ error: "Action inconnue" });
   } catch (e) {
     console.error("voucher error:", e);
