@@ -35,8 +35,8 @@
   h2{font-family:var(--serif);font-weight:500;font-size:21px;color:var(--bd);margin:4px 0 4px;}
   p.lead{color:var(--is);font-size:14px;margin-bottom:14px;}
   .prod{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--bs);border-radius:14px;padding:13px;margin-bottom:11px;}
-  .prod .ph{width:56px;height:56px;border-radius:12px;background:var(--cr);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;overflow:hidden;}
-  .prod .ph img{width:100%;height:100%;object-fit:cover;}
+  .prod .ph{position:relative;width:56px;height:56px;border-radius:12px;background:var(--cr);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;overflow:hidden;}
+  .prod .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
   .prod .in{flex:1;min-width:0;}
   .prod .nm{font-weight:600;font-size:15px;color:var(--bd);}
   .prod .ds{font-size:12px;color:var(--is);margin-top:2px;white-space:pre-line;}
@@ -68,6 +68,16 @@
   .ok-screen .big{font-family:var(--serif);font-size:26px;color:var(--bd);margin:10px 0;}
   footer{text-align:center;font-size:12px;color:var(--is);padding:24px 14px;}
   footer a{color:var(--bd);}
+  .modal-ov{display:none;position:fixed;inset:0;z-index:50;background:rgba(43,41,37,.5);align-items:flex-end;justify-content:center;}
+  .dm-sheet{position:relative;background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:8px 20px 26px;}
+  .dm-close{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:none;background:var(--pp);color:var(--bd);font-size:18px;cursor:pointer;z-index:2;}
+  .dm-photo{width:100%;height:260px;border-radius:14px;background:var(--cr);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:64px;margin:16px 0 6px;}
+  .dm-photo img{width:100%;height:100%;object-fit:cover;display:block;}
+  .dm-nm{font-family:var(--serif);font-weight:500;font-size:23px;color:var(--bd);margin:12px 0 4px;}
+  .dm-pr{font-family:var(--serif);font-size:20px;color:var(--ink);margin-bottom:12px;}
+  .dm-ds{font-size:14px;color:var(--is);line-height:1.7;white-space:pre-line;margin-bottom:18px;}
+  .dm-step{display:flex;align-items:center;gap:10px;} .dm-step .add{flex:1;}
+  @media(min-width:560px){ .modal-ov{align-items:center;} .dm-sheet{border-radius:18px;} }
 </style>
 </head>
 <body>
@@ -115,6 +125,13 @@
   </div>
 </div>
 
+<div class="modal-ov" id="detailModal" onclick="if(event.target===this)closeDetail()">
+  <div class="dm-sheet">
+    <button class="dm-close" onclick="closeDetail()" aria-label="Fermer">✕</button>
+    <div class="dm-body"></div>
+  </div>
+</div>
+
 <footer>
   à contre-temps — Fournil vivant · Gerzat (63360) · <a href="tel:+33601482890">06 01 48 28 90</a><br>
   <a href="/biscuiterie-clermont-ferrand">En savoir plus</a> · <a href="/mentions-legales">Mentions légales</a> · <a href="/cgv">CGV</a>
@@ -152,25 +169,40 @@ function load(){
       list.forEach(function(p){ articlesById[p.id]=p; });
       box.innerHTML=list.map(function(p){
         var w=p.weight_g?(Number(p.weight_g)>=1000?(Number(p.weight_g)/1000)+" kg":Number(p.weight_g)+" g"):"";
-        return '<div class="prod"><div class="ph">🍪</div><div class="in"><div class="nm">'+esc(p.name)+'</div>'
+        var oc=' onclick="openDetail(\''+p.id+'\')" style="cursor:pointer"';
+        return '<div class="prod"><div class="ph"'+oc+'>🍪'+(p.photo?'<img src="'+esc(p.photo)+'" alt="'+esc(p.name)+'" onerror="this.remove()" />':'')+'</div><div class="in"'+oc+'><div class="nm">'+esc(p.name)+'</div>'
           +(p.description?'<div class="ds">'+esc(p.description)+'</div>':'')
-          +'<div class="pr">'+eur(p.price)+(w?' <span style="font-weight:400;color:var(--is);font-size:12px">· '+w+'</span>':'')+'</div></div>'
+          +'<div class="pr">'+eur(p.price)+(w?' <span style="font-weight:400;color:var(--is);font-size:12px">· '+w+'</span>':'')+' <span style="font-weight:400;color:var(--b);font-size:11px">· voir ›</span></div></div>'
           +'<div class="step" data-k="'+p.id+'"><button data-mz hidden>−</button><span class="q" data-q hidden>0</span><button class="add" data-add>Ajouter</button></div></div>';
       }).join("");
       bindSteps();
     }).catch(function(){ document.getElementById("prodList").innerHTML='<div class="card" style="text-align:center;color:var(--rd)">Chargement impossible. Réessayez.</div>'; });
 }
-function bindSteps(){
-  document.querySelectorAll(".step").forEach(function(st){
-    var key=st.getAttribute("data-k");
-    function draw(){ var q=cart[key]?cart[key].qty:0; var mz=st.querySelector("[data-mz]"), qn=st.querySelector("[data-q]"), add=st.querySelector("[data-add]");
-      if(q>0){ mz.hidden=false; qn.hidden=false; qn.textContent=q; add.textContent="+"; } else { mz.hidden=true; qn.hidden=true; add.textContent="Ajouter"; } }
-    function setQ(q){ var p=articlesById[key]; if(q<=0) delete cart[key]; else cart[key]={id:key,name:p.name,price:Number(p.price)||0,qty:q,weight_g:p.weight_g||null}; draw(); bar(); }
-    st.querySelector("[data-add]").onclick=function(){ setQ((cart[key]?cart[key].qty:0)+1); };
-    st.querySelector("[data-mz]").onclick=function(){ setQ((cart[key]?cart[key].qty:0)-1); };
-    draw();
-  });
+function cartQty(key){ return cart[key]?cart[key].qty:0; }
+function cartSetQty(key,q){ var p=articlesById[key]; if(!p) return; if(q<=0) delete cart[key]; else cart[key]={id:key,name:p.name,price:Number(p.price)||0,qty:q,weight_g:p.weight_g||null}; refreshSteps(); bar(); }
+function drawOneStep(st){ var key=st.getAttribute("data-k"); var q=cartQty(key); var mz=st.querySelector("[data-mz]"),qn=st.querySelector("[data-q]"),add=st.querySelector("[data-add]"); if(!add)return;
+  if(q>0){ if(mz)mz.hidden=false; if(qn){qn.hidden=false;qn.textContent=q;} add.textContent=add.getAttribute("data-full")?("✓ "+q+" au panier"):"+"; } else { if(mz)mz.hidden=true; if(qn)qn.hidden=true; add.textContent=add.getAttribute("data-full")?"Ajouter au panier":"Ajouter"; } }
+function refreshSteps(){ document.querySelectorAll(".step[data-k]").forEach(drawOneStep); }
+function bindStep(st){ var key=st.getAttribute("data-k");
+  st.querySelector("[data-add]").onclick=function(){ cartSetQty(key, cartQty(key)+1); };
+  st.querySelector("[data-mz]").onclick=function(){ cartSetQty(key, cartQty(key)-1); };
+  drawOneStep(st);
 }
+function bindSteps(){ document.querySelectorAll("#prodList .step").forEach(bindStep); }
+function openDetail(id){
+  var p=articlesById[id]; if(!p) return;
+  var w=p.weight_g?(Number(p.weight_g)>=1000?(Number(p.weight_g)/1000)+" kg":Number(p.weight_g)+" g"):"";
+  var ov=document.getElementById("detailModal");
+  ov.querySelector(".dm-body").innerHTML=
+    '<div class="dm-photo">'+(p.photo?'<img src="'+esc(p.photo)+'" alt="'+esc(p.name)+'" onerror="this.parentNode.innerHTML=\'🍪\'">':'🍪')+'</div>'
+    +'<h2 class="dm-nm">'+esc(p.name)+'</h2>'
+    +'<div class="dm-pr">'+eur(p.price)+(w?' <span style="font-weight:400;color:var(--is);font-size:13px">· '+w+'</span>':'')+'</div>'
+    +(p.description?'<div class="dm-ds">'+esc(p.description)+'</div>':'')
+    +'<div class="step dm-step" data-k="'+esc(id)+'"><button data-mz hidden>−</button><span class="q" data-q hidden>0</span><button class="add" data-add data-full="1">Ajouter au panier</button></div>';
+  bindStep(ov.querySelector(".dm-step"));
+  ov.style.display="flex"; document.body.style.overflow="hidden";
+}
+function closeDetail(){ var ov=document.getElementById("detailModal"); if(ov){ov.style.display="none";} document.body.style.overflow=""; }
 function subTotal(){ var t=0; for(var k in cart){ t+=cart[k].price*cart[k].qty; } return Math.round(t*100)/100; }
 function shipFee(){ return subTotal()>=FRANCO?0:PORT; }
 function grandTotal(){ return Math.round((subTotal()+shipFee())*100)/100; }
