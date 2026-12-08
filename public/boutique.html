@@ -166,7 +166,7 @@ function chap(cat){ return CHAP[cat] || {t:cat||"Autres", e:"🧺", o:50, id:(ca
 
 function renderProd(p, emoji){
   var w=p.weight_g?(Number(p.weight_g)>=1000?(Number(p.weight_g)/1000)+" kg":Number(p.weight_g)+" g"):"";
-  var oc=' onclick="openDetail('+JSON.stringify(p.id)+')" style="cursor:pointer"';
+  var oc=' onclick="openDetail(\''+p.id+'\')" style="cursor:pointer"';
   return '<div class="prod"><div class="ph"'+oc+'>'+emoji+(p.photo?'<img src="'+esc(p.photo)+'" alt="'+esc(p.name)+'" onerror="this.remove()" />':'')+'</div><div class="in"'+oc+'><div class="nm">'+esc(p.name)+'</div>'
     +(p.description?'<div class="ds">'+esc(p.description)+'</div>':'')
     +'<div class="pr">'+eur(p.price)+(w?' <span style="font-weight:400;color:var(--is);font-size:12px">· '+w+'</span>':'')+' <span style="font-weight:400;color:var(--b);font-size:11px">· voir ›</span></div></div>'
