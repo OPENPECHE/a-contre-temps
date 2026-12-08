@@ -457,6 +457,7 @@ h1{font-family:'Fraunces',serif;font-weight:400;font-size:26px;margin-bottom:.25
       <p style="color:var(--is);font-size:13px;margin:4px 0 12px">Les bons cadeaux « Offrir un brunch » achetés par vos clients. Donnez le code au bénéficiaire ; il l'utilise au paiement de sa commande.</p>
       <div style="display:flex;gap:8px;max-width:420px;margin-bottom:12px">
         <input class="fi" id="vouch-token" type="password" placeholder="Jeton admin (même que Annonces)" style="flex:1" onkeydown="if(event.key==='Enter')loadVouchers()">
+        <button type="button" class="btn bg bsm" title="Voir le code" onclick="var e=document.getElementById('vouch-token');e.type=(e.type==='password'?'text':'password');this.textContent=(e.type==='password'?'👁':'🙈');">👁</button>
         <button class="btn bp bsm" onclick="loadVouchers()">Afficher</button>
       </div>
       <div id="vouchers-list"></div>
