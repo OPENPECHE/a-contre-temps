@@ -772,7 +772,7 @@ async function loadVouchers(){
   try{
     const r=await fetch("/api/voucher",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"list",token})});
     const j=await r.json().catch(()=>({}));
-    if(!r.ok||!j.ok){ box.innerHTML='<div class="sub" style="color:var(--rd)">'+(r.status===401?"Jeton invalide.":"Erreur de chargement.")+'</div>'; return; }
+    if(!r.ok||!j.ok){ box.innerHTML='<div class="sub" style="color:var(--rd)">'+(r.status===401?"Jeton invalide (ce n\'est pas le bon code).":("Erreur de chargement (HTTP "+r.status+(j&&j.error?" · "+esc(typeof j.error==="string"?j.error:JSON.stringify(j.error)):"")+")."))+'</div>'; return; }
     localStorage.setItem("act_news_token",token);
     const vs=j.vouchers||[];
     if(!vs.length){ box.innerHTML='<div class="sub">Aucun bon cadeau pour l\'instant.</div>'; return; }
@@ -793,7 +793,7 @@ async function loadVouchers(){
         +(d?('<br><span style="color:var(--is)">Acheté le '+d+(used&&v.redeemed_at?' · utilisé le '+new Date(v.redeemed_at).toLocaleDateString("fr-FR"):'')+'</span>'):'')
         +'</div></div>';
     }).join("");
-  }catch(e){ box.innerHTML='<div class="sub" style="color:var(--rd)">Erreur réseau.</div>'; }
+  }catch(e){ box.innerHTML='<div class="sub" style="color:var(--rd)">Erreur réseau : '+esc(String((e&&e.message)||e))+'</div>'; }
 }
 
 // ── Paniers abandonnés — parcours de commande brunch ───────────────────────────
