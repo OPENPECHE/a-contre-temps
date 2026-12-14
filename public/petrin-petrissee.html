@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pétrissée — Pétrin · à contre-temps</title>
+<meta name="description" content="Outil interne : calcul de pétrissée. Saisie par format → poids de pâte, fiche de pesée, levain à rafraîchir, coût de revient et CA." />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="icon" type="image/png" href="/icons/icon-192.png" />
+<meta name="theme-color" content="#3E5A70" />
+<link rel="manifest" href="/petrin-manifest.json" />
+<script src="/petrin-guard.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{--bd:#3E5A70;--b:#7C97AC;--bs:#D6DFE5;--cr:#F3E7DA;--pp:#FBF8F4;--ink:#2B2925;--is:rgba(43,41,37,.62);--ru:#A6713F;--gn:#4A7C59;--rd:#B0402F;--serif:'Fraunces',Georgia,serif;--sans:'Outfit',system-ui,sans-serif;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:var(--sans);color:var(--ink);background:var(--pp);line-height:1.5;-webkit-font-smoothing:antialiased;padding-bottom:70px;}
+  .top{background:var(--bd);color:var(--cr);padding:11px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;gap:10px;flex-wrap:wrap;}
+  .top .t{font-family:var(--serif);font-size:19px;font-style:italic;white-space:nowrap;}
+  .top .net{font-size:11px;opacity:.85;}
+  .fam{display:flex;gap:8px;background:var(--bd);padding:0 12px 8px;flex-wrap:wrap;}
+  .fam a{flex:1;text-align:center;padding:9px;border-radius:9px;background:rgba(243,231,218,.14);color:var(--cr);font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap;}
+  .fam a.on{background:var(--cr);color:var(--bd);}
+  .wrap{max-width:1000px;margin:0 auto;padding:16px 14px;}
+  h2{font-family:var(--serif);font-weight:500;font-size:19px;color:var(--bd);margin:22px 0 10px;display:flex;align-items:center;gap:8px;}
+  h2 .n{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--bd);color:var(--cr);font-family:var(--sans);font-size:13px;font-weight:700;flex-shrink:0;}
+  .card{background:#fff;border:1px solid var(--bs);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 6px 20px rgba(43,41,37,.04);}
+  .banner{background:#FBF4E8;border:1px solid #EADFC9;border-radius:10px;padding:11px 13px;font-size:13px;color:var(--ru);margin-bottom:12px;}
+  .banner.err{background:#FBECE9;border-color:#E7C6BF;color:var(--rd);}
+  .empty{color:var(--is);font-size:14px;text-align:center;padding:22px 0;}
+  .btn{display:inline-block;padding:11px 18px;border-radius:999px;border:none;font-size:13px;font-weight:600;cursor:pointer;background:var(--bd);color:var(--cr);font-family:var(--sans);}
+  .btn.ghost{background:transparent;color:var(--bd);border:1px solid var(--bs);}
+  .btn.full{width:100%;}
+  .tabs{display:flex;gap:8px;background:var(--bd);padding:0 12px 10px;}
+  .tab{flex:1;padding:10px;border:none;border-radius:10px;background:rgba(243,231,218,.14);color:var(--cr);font-size:13px;font-weight:600;cursor:pointer;font-family:var(--sans);}
+  .tab.on{background:var(--cr);color:var(--bd);}
+  .savebar{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;}
+  .savebar .f{display:flex;flex-direction:column;gap:4px;}
+  .savebar label{font-size:11px;letter-spacing:.03em;text-transform:uppercase;color:var(--ru);font-weight:700;}
+  .savebar input{padding:9px 11px;border:1px solid var(--bs);border-radius:9px;font-size:15px;font-family:var(--sans);background:var(--pp);color:var(--ink);}
+  .savebar input:focus{outline:none;border-color:var(--bd);background:#fff;}
+  .savebar .lbl{flex:1;min-width:150px;}
+  .savemsg{font-size:13px;color:var(--gn);align-self:center;}
+  .savemsg.err{color:var(--rd);}
+  .hrow{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid var(--bs);border-radius:12px;padding:12px 14px;margin-bottom:10px;}
+  .hrow .hd{font-family:var(--serif);font-size:16px;color:var(--bd);}
+  .hrow .hl{font-size:12px;color:var(--is);}
+  .hrow .hf{text-align:right;font-size:12px;color:var(--is);white-space:nowrap;}
+  .hrow .hf b{color:var(--bd);font-size:14px;}
+  .hrow .hf .mg{color:var(--gn);font-weight:700;}
+  .hact{display:flex;gap:6px;}
+  .hact button{border:1px solid var(--bs);background:#fff;border-radius:9px;padding:8px 11px;font-size:13px;cursor:pointer;font-family:var(--sans);color:var(--bd);}
+  .hact button.del{color:var(--rd);border-color:#E7C6BF;}
+  /* grille de saisie */
+  .gridwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--bs);border-radius:12px;background:#fff;}
+  table.grid{border-collapse:collapse;width:100%;min-width:620px;font-size:13.5px;}
+  table.grid th,table.grid td{padding:8px 6px;text-align:center;border-bottom:1px solid #EFE9E1;}
+  table.grid thead th{background:var(--pp);color:var(--ru);font-size:11px;letter-spacing:.02em;text-transform:uppercase;font-weight:700;position:sticky;top:0;}
+  table.grid th.pain,table.grid td.pain{text-align:left;font-family:var(--serif);color:var(--bd);font-size:14.5px;white-space:nowrap;min-width:150px;position:sticky;left:0;background:#fff;}
+  table.grid thead th.pain{background:var(--pp);}
+  table.grid td.pain .fmt{font-family:var(--sans);font-size:10.5px;color:var(--is);font-style:normal;}
+  table.grid input{width:50px;padding:7px 4px;border:1px solid var(--bs);border-radius:8px;font-size:15px;text-align:center;font-family:var(--sans);background:var(--pp);color:var(--ink);}
+  table.grid input:focus{outline:none;border-color:var(--bd);background:#fff;}
+  table.grid input.z{color:var(--bs);}
+  table.grid td.res{font-size:12px;color:var(--is);white-space:nowrap;}
+  table.grid td.res b{color:var(--bd);font-size:13.5px;}
+  table.grid tr.on td.pain{color:var(--bd);}
+  table.grid tr.off td{opacity:.4;}
+  table.grid tfoot td{background:var(--pp);font-weight:700;color:var(--bd);border-top:2px solid var(--bs);}
+  .fmthead{font-size:10px;color:var(--is);font-weight:400;display:block;}
+  /* fiche de pesée */
+  .peser{margin-bottom:10px;border:1px solid var(--bs);border-radius:12px;overflow:hidden;background:#fff;}
+  .peser summary{cursor:pointer;list-style:none;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--pp);}
+  .peser summary::-webkit-details-marker{display:none;}
+  .peser .pn{font-family:var(--serif);font-size:16px;color:var(--bd);}
+  .peser .pm{font-size:12px;color:var(--is);white-space:nowrap;}
+  .peser .pm b{color:var(--bd);}
+  .peser .body{padding:4px 14px 12px;}
+  .pl{display:flex;justify-content:space-between;padding:7px 2px;border-bottom:1px dashed #EFE9E1;font-size:14px;}
+  .pl:last-child{border:none;}
+  .pl .g{font-weight:700;color:var(--bd);white-space:nowrap;}
+  .pl.sub{color:var(--ru);font-size:11px;letter-spacing:.04em;text-transform:uppercase;font-weight:700;border:none;padding-bottom:2px;padding-top:9px;}
+  .pl.tot{font-weight:700;color:var(--bd);border-top:1px solid var(--bs);margin-top:3px;}
+  /* levain */
+  .lev{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;}
+  .levcard{border:1px solid var(--bs);border-radius:12px;padding:14px;background:#fff;}
+  .levcard h3{font-family:var(--serif);font-weight:500;font-size:16px;color:var(--bd);margin-bottom:4px;}
+  .levcard .need{font-size:12.5px;color:var(--is);margin-bottom:10px;}
+  .levcard .need b{color:var(--ru);}
+  .levcard .pl .g{color:var(--gn);}
+  .cfgrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--is);margin-top:4px;}
+  .cfgrow label{display:flex;align-items:center;gap:5px;}
+  .cfgrow input{width:62px;padding:6px 7px;border:1px solid var(--bs);border-radius:8px;font-size:14px;text-align:right;font-family:var(--sans);background:var(--pp);}
+  /* bilan */
+  .bilan{background:var(--cr);border-radius:14px;padding:16px;}
+  .bl{display:flex;justify-content:space-between;align-items:baseline;padding:8px 2px;font-size:15px;border-bottom:1px solid rgba(166,113,63,.2);}
+  .bl:last-child{border:none;}
+  .bl b{color:var(--bd);}
+  .bl .big{font-family:var(--serif);font-size:20px;}
+  .bl .mg{color:var(--gn);font-weight:700;}
+  .bl .mg.low{color:var(--rd);}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 2px;}
+  .hint{font-size:12px;color:var(--is);margin-top:6px;}
+  @media print{ .top,.fam,.toolbar,.noprint{display:none!important;} body{padding:0;} .card{box-shadow:none;} }
+</style>
+</head>
+<body>
+<div class="top">
+  <span class="t">🧮 Pétrissée</span>
+  <span class="net" id="net">…</span>
+</div>
+<div class="fam">
+  <a href="/petrin">🥖 Pains</a>
+  <a href="/petrin-vienn">🥐 Viennoiseries</a>
+  <a href="/petrin-recettes">📋 Recettes</a>
+  <a href="/petrin-petrissee" class="on">🧮 Pétrissée</a>
+</div>
+<div class="tabs">
+  <button class="tab on" id="tabCalc">🧮 Pétrissée du jour</button>
+  <button class="tab" id="tabHist">📚 Historique</button>
+</div>
+
+<div class="wrap">
+  <div id="banner"></div>
+
+  <!-- ============ PÉTRISSÉE DU JOUR ============ -->
+  <div id="paneCalc">
+
+  <div class="card savebar noprint">
+    <div class="f"><label>Date de pétrissée</label><input type="date" id="pDate"></div>
+    <div class="f lbl"><label>Libellé (optionnel)</label><input id="pLabel" placeholder="ex. Chamalières &amp; St-Beauzire"></div>
+    <button class="btn" id="btnSave">💾 Enregistrer</button>
+    <span class="savemsg" id="saveMsg"></span>
+  </div>
+
+  <h2><span class="n">1</span> Quantités par format</h2>
+  <div class="hint noprint">Saisissez le nombre de pièces à produire, par pain et par format. Tout se recalcule automatiquement.</div>
+  <div class="gridwrap" style="margin-top:10px;">
+    <table class="grid">
+      <thead><tr id="gridHead"></tr></thead>
+      <tbody id="gridBody"></tbody>
+      <tfoot><tr id="gridFoot"></tr></tfoot>
+    </table>
+  </div>
+  <div class="toolbar noprint" style="margin-top:12px;">
+    <button class="btn ghost" id="btnReset">↺ Tout remettre à zéro</button>
+    <button class="btn ghost" id="btnPrint">🖨️ Imprimer la fiche</button>
+  </div>
+
+  <h2><span class="n">2</span> Fiche de pesée</h2>
+  <div class="hint noprint">Ce qu'il faut peser pour toute la fournée, pain par pain (recette × coefficient).</div>
+  <div id="peserList" style="margin-top:10px;"></div>
+
+  <h2><span class="n">3</span> Levain à rafraîchir</h2>
+  <div class="hint noprint">Levain total nécessaire (pâtes + réserve) et de quoi le rafraîchir la veille.</div>
+  <div class="card noprint" style="margin-top:10px;padding:12px 14px;">
+    <div style="font-size:12px;letter-spacing:.03em;text-transform:uppercase;color:var(--ru);font-weight:700;margin-bottom:6px;">Réserves ajoutées au levain blé</div>
+    <div class="cfgrow">
+      <label>PLF (pied) <input type="number" id="cfgPLF" value="200" min="0" step="10"> g</label>
+      <label>Souche <input type="number" id="cfgSouche" value="20" min="0" step="5"> g</label>
+    </div>
+  </div>
+  <div class="lev" id="levList" style="margin-top:10px;"></div>
+
+  <h2><span class="n">4</span> Bilan de la pétrissée</h2>
+  <div class="bilan" id="bilan"></div>
+  </div><!-- /paneCalc -->
+
+  <!-- ============ HISTORIQUE (le passif) ============ -->
+  <div id="paneHist" style="display:none;">
+    <h2 style="margin-top:12px;">📚 Historique des pétrissées</h2>
+    <div class="hint">Chaque pétrissée enregistrée, avec son instantané (CA, coût, marge figés). Clique « Rouvrir » pour la recharger.</div>
+    <div id="histList" style="margin-top:12px;"><div class="empty">Chargement…</div></div>
+  </div>
+</div>
+
+<script>
+var SB_URL="https://jxxgafyqfbnqieiqltcn.supabase.co";
+var SB_KEY="sb_publishable_MdBMZ53hCDINWEu8jfsrzQ_sOeIuqZo";
+function sb(path,opts){ opts=opts||{}; return fetch(SB_URL+"/rest/v1/"+path, Object.assign({},opts,{headers:Object.assign({apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},opts.headers||{})})); }
+function setNet(m){ document.getElementById("net").textContent=m; }
+function eur(n){ return (Math.round(n*100)/100).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €"; }
+function pct(n){ return (Math.round(n*1000)/10).toLocaleString("fr-FR",{minimumFractionDigits:1,maximumFractionDigits:1})+" %"; }
+function g2(n){ return Math.round(n).toLocaleString("fr-FR")+" g"; }
+function kg2(n){ return (Math.round(n/10)/100).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" kg"; }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"})[c];}); }
+
+/* ---- Config structurelle (formats, levain, poids cru des moulés) ---- */
+var FORMATS=[
+  {key:"baguette", label:"Baguette", cuit:250},
+  {key:"pave300",  label:"Pavé",     cuit:300},
+  {key:"pave400",  label:"Pavé",     cuit:400},
+  {key:"boule500", label:"Boule/Moulé", cuit:500},
+  {key:"moule1000",label:"Moulé",    cuit:1000}
+];
+// poids cru spécifiques (moulés plus denses) : id recette -> {format:cru}
+var CRU_OVERRIDE={
+  "l-engrain":{ boule500:595, moule1000:1190 },
+  "l-integral":{ boule500:625, moule1000:1250 },
+  "le-kornbrot":{ boule500:570, moule1000:1140 },
+  "le-mais":{ pave400:460 }
+};
+// construction du levain par type (pour le rafraîchi) : parts farine/eau/souche
+var LEVAIN_TYPES={
+  ble:     { label:"Levain blé",            farine:"Farine blé T65",      parts:{farine:1, eau:1, souche:1} },
+  epeautre:{ label:"Levain petit épeautre", farine:"Farine petit épeautre", parts:{farine:220, eau:200, souche:80} },
+  seigle:  { label:"Levain seigle",         farine:"Farine seigle T130",  parts:{farine:150, eau:180, souche:150} }
+};
+
+var MAT={}, CONFIG={}, PAINS=[], QTY={};   // QTY[id][format]=nb
+
+function prixKg(n){ if(MAT[n]!=null) return MAT[n]; if(/^eau/i.test(n||"")) return 0.003; return 0; }
+function chargesRate(d){ if(d && d.charges!=null && d.charges!=="") return Number(d.charges); var c=CONFIG["charges_var_pain"]; return (c!=null)?Number(c):0.10; }
+function cruWeight(id, fmtKey, cuit, loss){ var o=CRU_OVERRIDE[id]; if(o && o[fmtKey]!=null) return o[fmtKey]; return cuit/(loss||0.82); }
+
+/* ---- Calcul d'un pain ---- */
+function compute(p){
+  var d=p.data||{}, loss=Number(d.loss)||0.82, lot=Number(d.lot)||0;
+  var q=QTY[p.id]||{};
+  var pieces=0, poidsPate=0, poidsCuit=0, ca=0;
+  var pv=Number(d.pv)||0;
+  FORMATS.forEach(function(f){
+    var nb=Number(q[f.key])||0; if(nb<=0) return;
+    pieces+=nb;
+    poidsPate += nb*cruWeight(p.id, f.key, f.cuit, loss);
+    poidsCuit += nb*f.cuit;
+    ca += nb*pv*(f.cuit/1000);
+  });
+  var coef = lot>0 ? poidsPate/lot : 0;
+  // matière de la recette de base
+  var matBase=0, unknowns=[];
+  (d.ingredients||[]).forEach(function(i){ var pk=prixKg(i.n); matBase+=(Number(i.g)||0)/1000*pk; if(pk===0 && (Number(i.g)||0)>0 && !/^eau/i.test(i.n||"")) unknowns.push(i.n); });
+  var rate=chargesRate(d);
+  var revient = matBase*coef*(1+rate);
+  // levain utilisé dans la pâte (par type)
+  var lev=d.levain||{}, levG=(Number(lev.g)||0)*coef, levType=lev.type||"ble";
+  return { pieces:pieces, poidsPate:poidsPate, poidsCuit:poidsCuit, coef:coef, ca:ca, revient:revient, unknowns:unknowns, levG:levG, levType:levType };
+}
+
+/* ---- Rendu grille ---- */
+function renderHead(){
+  var h='<th class="pain">Pain</th>';
+  FORMATS.forEach(function(f){ h+='<th>'+esc(f.label)+'<span class="fmthead">'+f.cuit+' g</span></th>'; });
+  h+='<th class="res">Poids pâte</th><th class="res">Coef.</th>';
+  document.getElementById("gridHead").innerHTML=h;
+}
+function renderBody(){
+  var html="";
+  PAINS.forEach(function(p){
+    var r=compute(p), on=r.pieces>0;
+    html+='<tr class="'+(on?"on":"off")+'" data-id="'+p.id+'">';
+    html+='<td class="pain">'+esc(p.nom)+(r.unknowns.length?' <span class="fmt" style="color:var(--rd)">⚠ coût ?</span>':'')+'</td>';
+    FORMATS.forEach(function(f){
+      var v=(QTY[p.id]&&QTY[p.id][f.key])||"";
+      html+='<td><input inputmode="numeric" data-id="'+p.id+'" data-f="'+f.key+'" value="'+(v||"")+'" class="'+(v?"":"z")+'" placeholder="0"></td>';
+    });
+    html+='<td class="res"><b>'+(r.poidsPate?kg2(r.poidsPate):"—")+'</b></td>';
+    html+='<td class="res">'+(r.coef?("×"+(Math.round(r.coef*100)/100).toLocaleString("fr-FR")):"—")+'</td>';
+    html+='</tr>';
+  });
+  document.getElementById("gridBody").innerHTML=html;
+  document.querySelectorAll('table.grid input').forEach(function(inp){
+    inp.addEventListener("input",function(){
+      var id=this.getAttribute("data-id"), f=this.getAttribute("data-f"), v=parseInt(this.value,10);
+      QTY[id]=QTY[id]||{}; if(!v||v<0){ delete QTY[id][f]; } else QTY[id][f]=v;
+      saveQty(); recomputeRow(id); renderFoot(); renderPeser(); renderLevain(); renderBilan();
+    });
+  });
+}
+function recomputeRow(id){
+  var tr=document.querySelector('tr[data-id="'+id+'"]'); if(!tr) return;
+  var p=PAINS.find(function(x){return x.id===id;}); var r=compute(p);
+  tr.className=r.pieces>0?"on":"off";
+  var cells=tr.querySelectorAll("td.res");
+  if(cells[0]) cells[0].innerHTML='<b>'+(r.poidsPate?kg2(r.poidsPate):"—")+'</b>';
+  if(cells[1]) cells[1].innerHTML=r.coef?("×"+(Math.round(r.coef*100)/100).toLocaleString("fr-FR")):"—";
+  tr.querySelectorAll("input").forEach(function(i){ i.classList.toggle("z", !i.value); });
+}
+function renderFoot(){
+  var pate=0, cuit=0, pieces=0;
+  PAINS.forEach(function(p){ var r=compute(p); pate+=r.poidsPate; cuit+=r.poidsCuit; pieces+=r.pieces; });
+  var f='<td class="pain">TOTAL · '+pieces+' pièce'+(pieces>1?"s":"")+'</td>';
+  f+='<td colspan="'+FORMATS.length+'" style="text-align:right;color:var(--is);font-weight:400;font-size:12px;">Poids cuit ≈ '+kg2(cuit)+'</td>';
+  f+='<td class="res"><b>'+kg2(pate)+'</b></td><td></td>';
+  document.getElementById("gridFoot").innerHTML=f;
+}
+
+/* ---- Fiche de pesée ---- */
+function renderPeser(){
+  var box=document.getElementById("peserList"), html="", any=false;
+  PAINS.forEach(function(p){
+    var r=compute(p); if(r.pieces<=0) return; any=true;
+    var d=p.data||{}, coef=r.coef;
+    var lines=(d.ingredients||[]).map(function(i){
+      return '<div class="pl"><span>'+esc(i.n)+'</span><span class="g">'+g2((Number(i.g)||0)*coef)+'</span></div>';
+    }).join("");
+    html+='<details class="peser" open><summary><span class="pn">'+esc(p.nom)+'</span>'
+        +'<span class="pm">'+r.pieces+' pc · coef <b>×'+(Math.round(coef*100)/100).toLocaleString("fr-FR")+'</b> · pâte <b>'+kg2(r.poidsPate)+'</b></span></summary>'
+        +'<div class="body">'+lines
+        +'<div class="pl tot"><span>Total pâte</span><span class="g">'+g2(r.poidsPate)+'</span></div></div></details>';
+  });
+  box.innerHTML = any? html : '<div class="empty">Saisissez des quantités ci-dessus pour obtenir la fiche de pesée.</div>';
+}
+
+/* ---- Levain à rafraîchir ---- */
+function renderLevain(){
+  var need={}; // type -> grammes de levain utilisés dans les pâtes
+  PAINS.forEach(function(p){ var r=compute(p); if(r.pieces<=0||r.levG<=0) return; need[r.levType]=(need[r.levType]||0)+r.levG; });
+  var plf=Number(document.getElementById("cfgPLF").value)||0;
+  var souche=Number(document.getElementById("cfgSouche").value)||0;
+  var box=document.getElementById("levList"), html="", any=false;
+  Object.keys(LEVAIN_TYPES).forEach(function(type){
+    var used=need[type]||0; if(used<=0 && type!=="ble") return;
+    if(used<=0 && type==="ble" && (plf+souche)<=0) return;
+    any=true;
+    var reserve = (type==="ble") ? (plf+souche) : 0;
+    var total = used + reserve;
+    var cfg=LEVAIN_TYPES[type], pr=cfg.parts, sum=pr.farine+pr.eau+pr.souche;
+    var fFar=total*pr.farine/sum, fEau=total*pr.eau/sum, fSou=total*pr.souche/sum;
+    html+='<div class="levcard"><h3>'+esc(cfg.label)+'</h3>'
+       +'<div class="need">À produire : <b>'+g2(total)+'</b>'
+       +(reserve>0?' <span style="font-size:11px">(pâtes '+g2(used)+' + réserve '+g2(reserve)+')</span>':'')+'</div>'
+       +'<div class="pl sub">Rafraîchi</div>'
+       +'<div class="pl"><span>'+esc(cfg.farine)+'</span><span class="g">'+g2(fFar)+'</span></div>'
+       +'<div class="pl"><span>Eau</span><span class="g">'+g2(fEau)+'</span></div>'
+       +'<div class="pl"><span>Souche (levain chef)</span><span class="g">'+g2(fSou)+'</span></div>'
+       +'</div>';
+  });
+  box.innerHTML = any? html : '<div class="empty">Aucun levain nécessaire pour le moment.</div>';
+}
+
+/* ---- Bilan ---- */
+function renderBilan(){
+  var pate=0, cuit=0, ca=0, revient=0, unknown=false, pieces=0;
+  PAINS.forEach(function(p){ var r=compute(p); if(r.pieces<=0) return; pate+=r.poidsPate; cuit+=r.poidsCuit; ca+=r.ca; revient+=r.revient; pieces+=r.pieces; if(r.unknowns.length) unknown=true; });
+  var marge=ca-revient, mpct=ca>0?marge/ca:0;
+  var html='<div class="bl"><span>Pièces · poids de pâte</span><span><b>'+pieces+'</b> pc · <b>'+kg2(pate)+'</b></span></div>'
+    +'<div class="bl"><span>Poids cuit (≈ après 18% de perte)</span><span>'+kg2(cuit)+'</span></div>'
+    +'<div class="bl"><span>Coût de revient'+(unknown?' <span style="color:var(--rd);font-size:11px">(matières incomplètes)</span>':'')+'</span><span class="big">'+eur(revient)+'</span></div>'
+    +'<div class="bl"><span>Chiffre d\'affaires (prix de vente)</span><span class="big">'+eur(ca)+'</span></div>'
+    +'<div class="bl"><span>Marge potentielle</span><span class="big mg'+(mpct<0.3?' low':'')+'">'+eur(marge)+' · '+pct(mpct)+'</span></div>';
+  document.getElementById("bilan").innerHTML=html;
+}
+
+/* ---- Totaux agrégés (pour l'instantané enregistré) ---- */
+function computeAll(){
+  var t={pieces:0,poidsPate:0,poidsCuit:0,ca:0,revient:0,levain:{ble:0,epeautre:0,seigle:0},unknown:false};
+  PAINS.forEach(function(p){ var r=compute(p); if(r.pieces<=0) return;
+    t.pieces+=r.pieces; t.poidsPate+=r.poidsPate; t.poidsCuit+=r.poidsCuit; t.ca+=r.ca; t.revient+=r.revient;
+    if(r.levG>0) t.levain[r.levType]=(t.levain[r.levType]||0)+r.levG;
+    if(r.unknowns.length) t.unknown=true; });
+  t.marge=t.ca-t.revient; return t;
+}
+
+/* ---- Enregistrement d'une pétrissée ---- */
+function sm(msg, err){ var e=document.getElementById("saveMsg"); e.className="savemsg"+(err?" err":""); e.textContent=msg; if(!err) setTimeout(function(){ if(e.textContent===msg) e.textContent=""; },4000); }
+function todayISO(){ var n=new Date(); return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0"); }
+function saveP(){
+  var tot=computeAll();
+  if(tot.pieces<=0){ sm("Rien à enregistrer — saisis des quantités.", true); return; }
+  var btn=document.getElementById("btnSave"), old=btn.textContent; btn.disabled=true; btn.textContent="Enregistrement…";
+  var plf=Number(document.getElementById("cfgPLF").value)||0, souche=Number(document.getElementById("cfgSouche").value)||0;
+  var row={ date:document.getElementById("pDate").value||todayISO(),
+    label:(document.getElementById("pLabel").value||"").trim(),
+    data:{ qty:QTY, plf:plf, souche:souche },
+    totals:{ pieces:tot.pieces, poidsPate:Math.round(tot.poidsPate), poidsCuit:Math.round(tot.poidsCuit),
+             ca:Math.round(tot.ca*100)/100, revient:Math.round(tot.revient*100)/100,
+             levain:{ble:Math.round(tot.levain.ble),epeautre:Math.round(tot.levain.epeautre),seigle:Math.round(tot.levain.seigle)} } };
+  sb("petrissees",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify(row)})
+    .then(function(r){ btn.disabled=false; btn.textContent=old;
+      if(!r.ok){ sm("Échec — la table « petrissees » existe-t-elle ? Lance supabase/petrissees.sql.", true); return; }
+      sm("✓ Enregistrée"+(row.label?" : "+row.label:"")+" ("+row.date+")"); loadHist(); })
+    .catch(function(){ btn.disabled=false; btn.textContent=old; sm("Erreur réseau.", true); });
+}
+
+/* ---- Historique (le passif) ---- */
+var HIST=[];
+function fdate(s){ try{ var p=String(s).slice(0,10).split("-"); return p[2]+"/"+p[1]+"/"+p[0]; }catch(e){ return s; } }
+function loadHist(){
+  return sb("petrissees?select=*&order=date.desc,created_at.desc&limit=500").then(function(r){ return r.ok?r.json():null; }).then(function(d){
+    if(d===null){ document.getElementById("histList").innerHTML='<div class="banner err">⚠️ Table <b>petrissees</b> introuvable — lance <code>supabase/petrissees.sql</code> dans Supabase.</div>'; HIST=[]; return; }
+    HIST=d||[]; renderHist();
+  }).catch(function(){ document.getElementById("histList").innerHTML='<div class="empty">Historique indisponible (hors ligne).</div>'; });
+}
+function renderHist(){
+  var box=document.getElementById("histList");
+  if(!HIST.length){ box.innerHTML='<div class="empty">Aucune pétrissée enregistrée pour le moment.</div>'; return; }
+  box.innerHTML=HIST.map(function(h){
+    var t=h.totals||{}, marge=(t.ca||0)-(t.revient||0), mpct=t.ca>0?marge/t.ca:0;
+    var title=h.label? esc(h.label) : ("Pétrissée du "+fdate(h.date));
+    return '<div class="hrow"><div style="min-width:0;"><div class="hd">'+title+'</div>'
+      +'<div class="hl">🗓️ '+fdate(h.date)+' · '+(t.pieces||0)+' pc · '+kg2(t.poidsPate||0)+' de pâte</div></div>'
+      +'<div class="hf">CA <b>'+eur(t.ca||0)+'</b><br>marge <span class="mg">'+eur(marge)+' · '+pct(mpct)+'</span></div>'
+      +'<div class="hact"><button data-open="'+h.id+'">↗︎ Rouvrir</button><button class="del" data-del="'+h.id+'" title="Supprimer">🗑</button></div></div>';
+  }).join("");
+  box.querySelectorAll("[data-open]").forEach(function(b){ b.onclick=function(){ openP(b.getAttribute("data-open")); }; });
+  box.querySelectorAll("[data-del]").forEach(function(b){ b.onclick=function(){ delP(b.getAttribute("data-del")); }; });
+}
+function openP(id){
+  var h=HIST.find(function(x){ return String(x.id)===String(id); }); if(!h) return;
+  var d=h.data||{}; QTY=(d.qty)||{}; saveQty();
+  if(d.plf!=null) document.getElementById("cfgPLF").value=d.plf;
+  if(d.souche!=null) document.getElementById("cfgSouche").value=d.souche;
+  if(h.date) document.getElementById("pDate").value=String(h.date).slice(0,10);
+  document.getElementById("pLabel").value=h.label||"";
+  showTab("calc"); renderAll();
+  sm("Pétrissée rechargée"+(h.label?" : "+h.label:"")+".");
+}
+function delP(id){
+  var h=HIST.find(function(x){ return String(x.id)===String(id); });
+  if(!confirm("Supprimer "+(h&&h.label?("« "+h.label+" »"):"cette pétrissée")+" de l'historique ? (irréversible)")) return;
+  sb("petrissees?id=eq."+encodeURIComponent(id),{method:"DELETE",headers:{Prefer:"return=minimal"}}).then(function(r){ if(r.ok) loadHist(); }).catch(function(){});
+}
+
+/* ---- Onglets ---- */
+function showTab(which){
+  document.getElementById("tabCalc").classList.toggle("on", which==="calc");
+  document.getElementById("tabHist").classList.toggle("on", which==="hist");
+  document.getElementById("paneCalc").style.display = which==="calc"?"":"none";
+  document.getElementById("paneHist").style.display = which==="hist"?"":"none";
+  if(which==="hist") loadHist();
+  window.scrollTo(0,0);
+}
+
+/* ---- Persistance locale (brouillon) ---- */
+function saveQty(){ try{ localStorage.setItem("petrin_petrissee", JSON.stringify(QTY)); }catch(e){} }
+function loadQty(){ try{ var s=localStorage.getItem("petrin_petrissee"); if(s) QTY=JSON.parse(s)||{}; }catch(e){ QTY={}; } }
+
+function renderAll(){ renderHead(); renderBody(); renderFoot(); renderPeser(); renderLevain(); renderBilan(); }
+
+document.getElementById("btnReset").onclick=function(){ if(!confirm("Remettre toutes les quantités à zéro ?")) return; QTY={}; saveQty(); renderAll(); };
+document.getElementById("btnPrint").onclick=function(){ window.print(); };
+document.getElementById("cfgPLF").oninput=renderLevain;
+document.getElementById("cfgSouche").oninput=renderLevain;
+document.getElementById("btnSave").onclick=saveP;
+document.getElementById("tabCalc").onclick=function(){ showTab("calc"); };
+document.getElementById("tabHist").onclick=function(){ showTab("hist"); };
+try{ if(!document.getElementById("pDate").value) document.getElementById("pDate").value=todayISO(); }catch(e){}
+
+/* ---- Chargement ---- */
+function loadAll(){
+  setNet("Chargement…");
+  return Promise.all([
+    sb("matieres?select=nom,prix_kg").then(function(r){return r.ok?r.json():[];}),
+    sb("app_config?select=key,value").then(function(r){return r.ok?r.json():[];}),
+    sb("recettes?famille=eq.pain&actif=eq.true&select=id,nom,data,position&order=position.asc,nom.asc").then(function(r){return {ok:r.ok,status:r.status,body:r.ok?r.json():[]};})
+  ]).then(function(res){
+    (res[0]||[]).forEach(function(m){ MAT[m.nom]=Number(m.prix_kg); });
+    (res[1]||[]).forEach(function(c){ CONFIG[c.key]=c.value; });
+    var bn=document.getElementById("banner");
+    return Promise.resolve(res[2].body).then(function(body){
+      if(!res[2].ok){ bn.className="banner err"; bn.innerHTML="⚠️ Table <b>recettes</b> introuvable — lance d'abord <code>supabase/recettes.sql</code>."; PAINS=[]; }
+      else { PAINS=(body||[]); if(!PAINS.length){ bn.className="banner"; bn.textContent="Aucune recette de pain active. Ajoute-les dans l'onglet Recettes."; } }
+      loadQty();
+      renderAll();
+      setNet(PAINS.length+" pains");
+    });
+  }).catch(function(e){ setNet("hors ligne"); var bn=document.getElementById("banner"); bn.className="banner err"; bn.textContent="Erreur de chargement : "+e; });
+}
+loadAll();
+</script>
+</body>
+</html>

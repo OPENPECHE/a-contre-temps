@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Recettes &amp; coûts — Pétrin · à contre-temps</title>
+<meta name="description" content="Outil interne : saisir les recettes de tous les produits maison et les coûts matières, calculer le coût de revient et la marge." />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="icon" type="image/png" href="/icons/icon-192.png" />
+<meta name="theme-color" content="#3E5A70" />
+<link rel="manifest" href="/petrin-manifest.json" />
+<script src="/petrin-guard.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{--bd:#3E5A70;--b:#7C97AC;--bs:#D6DFE5;--cr:#F3E7DA;--pp:#FBF8F4;--ink:#2B2925;--is:rgba(43,41,37,.62);--ru:#A6713F;--gn:#4A7C59;--rd:#B0402F;--serif:'Fraunces',Georgia,serif;--sans:'Outfit',system-ui,sans-serif;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:var(--sans);color:var(--ink);background:var(--pp);line-height:1.5;-webkit-font-smoothing:antialiased;padding-bottom:60px;}
+  .top{background:var(--bd);color:var(--cr);padding:11px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;gap:10px;flex-wrap:wrap;}
+  .top .t{font-family:var(--serif);font-size:19px;font-style:italic;white-space:nowrap;}
+  .top .net{font-size:11px;opacity:.85;}
+  .fam{display:flex;gap:8px;background:var(--bd);padding:0 12px 8px;flex-wrap:wrap;}
+  .fam a{flex:1;text-align:center;padding:9px;border-radius:9px;background:rgba(243,231,218,.14);color:var(--cr);font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap;}
+  .fam a.on{background:var(--cr);color:var(--bd);}
+  .tabs{display:flex;gap:8px;background:var(--bd);padding:0 12px 10px;}
+  .tab{flex:1;padding:10px;border:none;border-radius:10px;background:rgba(243,231,218,.14);color:var(--cr);font-size:13px;font-weight:600;cursor:pointer;font-family:var(--sans);}
+  .tab.on{background:var(--cr);color:var(--bd);}
+  .wrap{max-width:900px;margin:0 auto;padding:16px 14px;}
+  h2{font-family:var(--serif);font-weight:500;font-size:19px;color:var(--bd);margin:18px 0 9px;}
+  .chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px;}
+  .chip{padding:7px 13px;border-radius:999px;border:1px solid var(--bs);background:#fff;color:var(--bd);font-size:12.5px;font-weight:600;cursor:pointer;font-family:var(--sans);}
+  .chip.on{background:var(--bd);color:var(--cr);border-color:var(--bd);}
+  .card{background:#fff;border:1px solid var(--bs);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 6px 20px rgba(43,41,37,.04);}
+  .rec{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid var(--bs);border-radius:12px;padding:13px 14px;margin-bottom:10px;cursor:pointer;}
+  .rec:hover{background:var(--pp);}
+  .rec .nm{font-family:var(--serif);font-size:17px;color:var(--bd);}
+  .rec .tag{display:inline-block;font-size:10.5px;letter-spacing:.03em;text-transform:uppercase;color:var(--ru);font-weight:700;margin-left:8px;}
+  .rec .fig{text-align:right;font-size:12.5px;color:var(--is);white-space:nowrap;}
+  .rec .fig b{color:var(--bd);font-size:14px;}
+  .rec .fig .mg{color:var(--gn);font-weight:700;}
+  .rec .fig .mg.low{color:var(--rd);}
+  .rec .warn{color:var(--rd);font-size:11px;}
+  .btn{display:inline-block;padding:11px 18px;border-radius:999px;border:none;font-size:13px;font-weight:600;cursor:pointer;background:var(--bd);color:var(--cr);font-family:var(--sans);}
+  .btn.ghost{background:transparent;color:var(--bd);border:1px solid var(--bs);}
+  .btn.danger{background:#fff;color:var(--rd);border:1px solid #E7C6BF;}
+  .btn.full{width:100%;}
+  .empty{color:var(--is);font-size:14px;text-align:center;padding:22px 0;}
+  .banner{background:#FBF4E8;border:1px solid #EADFC9;border-radius:10px;padding:11px 13px;font-size:13px;color:var(--ru);margin-bottom:12px;}
+  .banner.err{background:#FBECE9;border-color:#E7C6BF;color:var(--rd);}
+  /* form */
+  .fld{margin-bottom:12px;}
+  .fld label{display:block;font-size:12px;letter-spacing:.03em;text-transform:uppercase;color:var(--ru);font-weight:700;margin-bottom:5px;}
+  .fld input,.fld select{width:100%;padding:10px 11px;border:1px solid var(--bs);border-radius:9px;font-size:15px;font-family:var(--sans);background:var(--pp);color:var(--ink);}
+  .fld input:focus,.fld select:focus{outline:none;border-color:var(--bd);background:#fff;}
+  .row2{display:flex;gap:10px;}.row2>*{flex:1;}
+  .ingline{display:flex;gap:8px;align-items:center;margin-bottom:8px;}
+  .ingline input.n{flex:1;}
+  .ingline input.g{width:92px;text-align:right;}
+  .ingline .x{flex-shrink:0;width:34px;height:40px;border:1px solid #E7C6BF;background:#fff;color:var(--rd);border-radius:9px;font-size:16px;cursor:pointer;}
+  .ingcost{font-size:11.5px;color:var(--is);min-width:62px;text-align:right;}
+  .ingcost.unk{color:var(--rd);font-weight:700;}
+  .costbox{background:var(--cr);border-radius:12px;padding:13px;margin:12px 0;}
+  .costbox .cl{display:flex;justify-content:space-between;align-items:baseline;padding:5px 2px;font-size:14px;border-bottom:1px solid rgba(166,113,63,.18);}
+  .costbox .cl:last-child{border:none;}
+  .costbox .cl b{color:var(--bd);}
+  .costbox .big{font-family:var(--serif);font-size:17px;}
+  .costbox .mg{color:var(--gn);font-weight:700;}
+  .costbox .mg.low{color:var(--rd);}
+  .formact{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;}
+  .mat{display:flex;gap:8px;align-items:center;margin-bottom:8px;}
+  .mat .mn{flex:1;font-size:14px;color:var(--bd);font-weight:600;}
+  .mat input.mp{width:110px;text-align:right;padding:9px 10px;border:1px solid var(--bs);border-radius:9px;font-size:15px;font-family:var(--sans);background:var(--pp);}
+  .mat .u{font-size:12px;color:var(--is);}
+  .hidden{display:none;}
+  .sub{color:var(--is);font-size:12.5px;}
+  .dctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;}
+  .dctl label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--bd);font-weight:600;}
+  .dctl input[type=date]{border:1px solid var(--bs);border-radius:9px;padding:9px 10px;font-size:14px;font-family:var(--sans);background:#fff;color:var(--ink);}
+  .pfam{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--ru);font-weight:700;margin:16px 0 6px;}
+  .prow{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--bs);border-radius:11px;padding:10px 13px;margin-bottom:8px;}
+  .prow .pn{flex:1;font-weight:600;color:var(--bd);font-size:14px;}
+  .prow input.pq{width:84px;text-align:right;padding:9px 10px;border:1px solid var(--bs);border-radius:9px;font-size:16px;font-family:var(--sans);background:var(--pp);}
+  .prow .pu{font-size:12px;color:var(--is);width:24px;}
+  .prow .pf{text-align:right;font-size:12px;color:var(--is);white-space:nowrap;min-width:120px;}
+  .prow .pf b{color:var(--gn);}
+</style>
+</head>
+<body>
+<div class="top">
+  <span class="t">📋 Recettes &amp; coûts</span>
+  <span class="net" id="net">…</span>
+</div>
+<div class="fam">
+  <a href="/petrin">🥖 Pains</a>
+  <a href="/petrin-vienn">🥐 Viennoiseries</a>
+  <a href="/petrin-recettes" class="on">📋 Recettes</a>
+  <a href="/petrin-petrissee">🧮 Pétrissée</a>
+</div>
+<div class="tabs">
+  <button class="tab on" id="tabRec">📋 Recettes</button>
+  <button class="tab" id="tabProd">📊 Production</button>
+  <button class="tab" id="tabMat">💶 Matières &amp; coûts</button>
+</div>
+
+<div class="wrap">
+  <div id="banner"></div>
+
+  <!-- ===================== RECETTES ===================== -->
+  <div id="paneRec">
+    <div id="listView">
+      <div class="chips" id="famChips"></div>
+      <div id="recList"></div>
+      <button class="btn full" id="btnNew" style="margin-top:6px;">＋ Nouvelle recette</button>
+    </div>
+
+    <div id="editView" class="hidden">
+      <h2 id="edTitle">Nouvelle recette</h2>
+      <div class="card">
+        <div class="fld"><label>Nom du produit</label><input type="text" id="edNom" placeholder="Ex. Sablés diamants – Vanille"></div>
+        <div class="row2">
+          <div class="fld"><label>Famille</label><select id="edFam"></select></div>
+          <div class="fld"><label>Vendu…</label><select id="edUnite"><option value="piece">à la pièce / sachet / pot</option><option value="kg">au kilo (pains)</option></select></div>
+        </div>
+        <div class="row2">
+          <div class="fld"><label>Prix de vente (€)</label><input type="number" step="0.01" id="edPv" placeholder="4.90"></div>
+          <div class="fld" id="fldRend"><label>Unités par lot</label><input type="number" step="1" id="edRend" placeholder="12"></div>
+        </div>
+        <div class="row2">
+          <div class="fld"><label id="lblLot">Poids d'un lot (g)</label><input type="number" step="1" id="edLot" placeholder="2020"></div>
+          <div class="fld hidden" id="fldLoss"><label>Rendement cuisson</label><input type="number" step="0.01" id="edLoss" value="0.82"></div>
+        </div>
+
+        <label style="display:block;font-size:12px;letter-spacing:.03em;text-transform:uppercase;color:var(--ru);font-weight:700;margin:6px 0 7px;">Ingrédients du lot (en grammes)</label>
+        <div id="ingBox"></div>
+        <button class="btn ghost" id="btnAddIng" style="padding:8px 14px;font-size:12.5px;">＋ Ajouter un ingrédient</button>
+
+        <div class="costbox" id="costBox"></div>
+
+        <div class="formact">
+          <button class="btn" id="btnSave">Enregistrer</button>
+          <button class="btn ghost" id="btnCancel">Annuler</button>
+          <button class="btn danger" id="btnDelete" style="margin-left:auto;">Supprimer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MATIERES ===================== -->
+  <div id="paneMat" class="hidden">
+    <p class="sub" style="margin-bottom:12px;">Le coût au kilo de chaque matière première. Sert à calculer le coût de revient des recettes.</p>
+    <div class="card" id="matList"></div>
+    <h2>Ajouter une matière</h2>
+    <div class="card">
+      <div class="row2">
+        <div class="fld"><label>Nom (ex. Chocolat, Vanille…)</label><input type="text" id="newMatNom"></div>
+        <div class="fld"><label>Prix € / kg</label><input type="number" step="0.01" id="newMatPrix"></div>
+      </div>
+      <button class="btn" id="btnAddMat">Ajouter</button>
+    </div>
+  </div>
+
+  <!-- ===================== PRODUCTION ===================== -->
+  <div id="paneProd" class="hidden">
+    <div class="dctl">
+      <label>📅 Date de production <input type="date" id="prodDate"></label>
+      <button class="btn ghost" id="btnImport" style="padding:9px 14px;font-size:12.5px;">⟲ Importer la commande du pétrin</button>
+    </div>
+    <div class="costbox" id="prodBilan"></div>
+    <div id="prodList"></div>
+    <div class="formact">
+      <button class="btn" id="btnSaveProd">Enregistrer la production</button>
+      <span class="sub" id="prodHint"></span>
+    </div>
+  </div>
+</div>
+
+<datalist id="matdl"></datalist>
+
+<script>
+var SB_URL="https://jxxgafyqfbnqieiqltcn.supabase.co";
+var SB_KEY="sb_publishable_MdBMZ53hCDINWEu8jfsrzQ_sOeIuqZo";
+function sb(path,opts){ opts=opts||{}; return fetch(SB_URL+"/rest/v1/"+path, Object.assign({},opts,{headers:Object.assign({apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:opts.method==="POST"?"resolution=merge-duplicates,return=representation":"return=representation"},opts.headers||{})})); }
+function setNet(m){ document.getElementById("net").textContent=m; }
+
+var FAMILLES=[
+  {k:"pain",label:"🥖 Pains"},
+  {k:"vienn",label:"🥐 Viennoiseries"},
+  {k:"biscuiterie",label:"🍪 Biscuiterie"},
+  {k:"granola",label:"🥣 Granola"},
+  {k:"confiture",label:"🍓 Confitures"},
+  {k:"autre",label:"✨ Autre"}
+];
+function famLabel(k){ var f=FAMILLES.find(function(x){return x.k===k;}); return f?f.label:k; }
+
+var MAT={};        // nom -> prix_kg
+var CONFIG={};     // key -> value (charges_var_*)
+var RECETTES=[];   // liste
+var curFamFilter="all";
+var editing=null;  // recette en cours d'édition (ou null)
+
+function eur(n){ return (Math.round(n*100)/100).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €"; }
+function pct(n){ return (Math.round(n*1000)/10).toLocaleString("fr-FR",{minimumFractionDigits:1,maximumFractionDigits:1})+" %"; }
+function slug(s){ return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,48)||("r"+Date.now()); }
+
+function prixKg(n){
+  if(MAT[n]!=null) return {p:MAT[n],known:true};
+  if(/^eau/i.test(n||"")) return {p:0.003,known:true};
+  return {p:0,known:false};
+}
+function chargesRate(fam,data){
+  if(data && data.charges!=null && data.charges!=="") return Number(data.charges);
+  var c=CONFIG["charges_var_"+fam];
+  return (c!=null)?Number(c):0.10;
+}
+
+// Calcule les coûts d'une recette → objet détaillé
+function computeCost(rec){
+  var d=rec.data||{};
+  var ings=d.ingredients||[];
+  var matiere=0, unknowns=[];
+  ings.forEach(function(i){
+    var pk=prixKg(i.n); var c=(Number(i.g)||0)/1000*pk.p;
+    matiere+=c;
+    if(!pk.known && (Number(i.g)||0)>0) unknowns.push(i.n);
+  });
+  var rate=chargesRate(rec.famille,d);
+  var revient=matiere*(1+rate);
+  var pv=Number(d.pv)||0;
+  var out={matiere:matiere,rate:rate,revient:revient,unknowns:unknowns,pv:pv,unite:d.pv_unite||"piece"};
+  if(d.pv_unite==="kg"){
+    var loss=Number(d.loss)||0.82;
+    var kg=(Number(d.lot)||0)/1000*loss;       // kg cuit produits par lot
+    out.kg=kg;
+    out.revientKg=kg>0?revient/kg:0;
+    out.caLot=kg*pv;
+    out.margeLot=out.caLot-revient;
+    out.margePct=out.caLot>0?out.margeLot/out.caLot:0;
+    out.margeUnite=pv-out.revientKg;            // marge par kg
+  }else{
+    var n=Number(d.rendement)||0;
+    out.n=n;
+    out.revientUnite=n>0?revient/n:0;
+    out.caLot=n*pv;
+    out.margeLot=out.caLot-revient;
+    out.margePct=out.caLot>0?out.margeLot/out.caLot:0;
+    out.margeUnite=pv-out.revientUnite;
+  }
+  return out;
+}
+
+/* ---------- Chargement ---------- */
+function loadAll(){
+  setNet("Chargement…");
+  return Promise.all([
+    sb("matieres?select=nom,prix_kg").then(function(r){return r.ok?r.json():[];}),
+    sb("app_config?select=key,value").then(function(r){return r.ok?r.json():[];}),
+    sb("recettes?select=*&order=famille,position,nom").then(function(r){return {ok:r.ok,status:r.status,body:r.ok?r.json():[]};})
+  ]).then(function(res){
+    MAT={}; (res[0]||[]).forEach(function(m){ MAT[m.nom]=Number(m.prix_kg); });
+    CONFIG={}; (res[1]||[]).forEach(function(c){ CONFIG[c.key]=c.value; });
+    fillMatDatalist(); renderMat();
+    if(!res[2].ok){
+      document.getElementById("banner").innerHTML='<div class="banner err">⚠ La table « recettes » n\'existe pas encore. Exécutez le fichier <b>supabase/recettes.sql</b> dans Supabase, puis rechargez.</div>';
+      RECETTES=[]; setNet("Table manquante");
+      renderList(); return;
+    }
+    return res[2].body.then(function(rows){
+      RECETTES=rows||[]; document.getElementById("banner").innerHTML="";
+      setNet("Prêt ✓"); renderList(); renderMat();
+    });
+  }).catch(function(e){ setNet("Hors ligne"); });
+}
+function fillMatDatalist(){
+  var dl=document.getElementById("matdl");
+  dl.innerHTML=Object.keys(MAT).sort().map(function(n){ return '<option value="'+n.replace(/"/g,"&quot;")+'">'; }).join("");
+}
+
+/* ---------- Liste des recettes ---------- */
+function renderFamChips(){
+  var box=document.getElementById("famChips");
+  var chips=[{k:"all",label:"Toutes"}].concat(FAMILLES);
+  box.innerHTML=chips.map(function(c){
+    var n=c.k==="all"?RECETTES.length:RECETTES.filter(function(r){return r.famille===c.k;}).length;
+    return '<button class="chip'+(curFamFilter===c.k?" on":"")+'" data-f="'+c.k+'">'+c.label+' ('+n+')</button>';
+  }).join("");
+  Array.prototype.forEach.call(box.querySelectorAll(".chip"),function(b){
+    b.onclick=function(){ curFamFilter=b.getAttribute("data-f"); renderList(); };
+  });
+}
+function renderList(){
+  renderFamChips();
+  var list=document.getElementById("recList");
+  var rows=RECETTES.filter(function(r){ return curFamFilter==="all"||r.famille===curFamFilter; });
+  if(!rows.length){ list.innerHTML='<div class="empty">Aucune recette'+(curFamFilter==="all"?"":" dans cette famille")+'. Touchez « Nouvelle recette ».</div>'; return; }
+  list.innerHTML=rows.map(function(r){
+    var c=computeCost(r);
+    var low=c.margePct<0.4;
+    var unit=c.unite==="kg"?"/kg":"/pc";
+    var revUnit=c.unite==="kg"?c.revientKg:c.revientUnite;
+    var warn=c.unknowns.length?'<div class="warn">⚠ '+c.unknowns.length+' ingrédient(s) sans coût</div>':'';
+    return '<div class="rec" data-id="'+r.id+'">'+
+      '<div><div class="nm">'+escH(r.nom)+'<span class="tag">'+famLabel(r.famille)+'</span></div>'+
+      '<div class="sub">Revient '+eur(revUnit)+unit+' · PV '+eur(c.pv)+unit+'</div>'+warn+'</div>'+
+      '<div class="fig"><b>'+eur(c.margeUnite)+'</b>'+unit+'<br><span class="mg'+(low?" low":"")+'">'+pct(c.margePct)+'</span> marge</div>'+
+    '</div>';
+  }).join("");
+  Array.prototype.forEach.call(list.querySelectorAll(".rec"),function(el){
+    el.onclick=function(){ openEdit(RECETTES.find(function(r){return r.id===el.getAttribute("data-id");})); };
+  });
+}
+function escH(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+/* ---------- Éditeur ---------- */
+function openEdit(rec){
+  editing=rec||{id:null,nom:"",famille:curFamFilter==="all"?"biscuiterie":curFamFilter,data:{pv_unite:"piece",loss:0.82,ingredients:[]}};
+  var d=editing.data||{};
+  document.getElementById("edTitle").textContent=rec?"Modifier la recette":"Nouvelle recette";
+  document.getElementById("edNom").value=editing.nom||"";
+  var fs=document.getElementById("edFam");
+  fs.innerHTML=FAMILLES.map(function(f){return '<option value="'+f.k+'">'+f.label+'</option>';}).join("");
+  fs.value=editing.famille||"biscuiterie";
+  document.getElementById("edUnite").value=d.pv_unite||"piece";
+  document.getElementById("edPv").value=d.pv!=null?d.pv:"";
+  document.getElementById("edRend").value=d.rendement!=null?d.rendement:"";
+  document.getElementById("edLot").value=d.lot!=null?d.lot:"";
+  document.getElementById("edLoss").value=d.loss!=null?d.loss:0.82;
+  renderIngs((d.ingredients||[]).slice());
+  syncUniteUI();
+  document.getElementById("btnDelete").style.display=rec?"inline-block":"none";
+  document.getElementById("listView").classList.add("hidden");
+  document.getElementById("editView").classList.remove("hidden");
+  recomputeForm();
+  window.scrollTo(0,0);
+}
+function closeEdit(){
+  editing=null;
+  document.getElementById("editView").classList.add("hidden");
+  document.getElementById("listView").classList.remove("hidden");
+}
+function syncUniteUI(){
+  var u=document.getElementById("edUnite").value;
+  document.getElementById("fldRend").classList.toggle("hidden",u==="kg");
+  document.getElementById("fldLoss").classList.toggle("hidden",u!=="kg");
+  document.getElementById("lblLot").textContent=u==="kg"?"Poids de pâte d'un lot (g)":"Taille d'un lot";
+}
+function renderIngs(list){
+  var box=document.getElementById("ingBox"); box.innerHTML="";
+  if(!list.length) list=[{n:"",g:""}];
+  list.forEach(function(i){ addIngRow(i.n,i.g); });
+}
+function addIngRow(n,g){
+  var box=document.getElementById("ingBox");
+  var row=document.createElement("div"); row.className="ingline";
+  row.innerHTML='<input class="n" list="matdl" placeholder="ingrédient" value="'+String(n||"").replace(/"/g,"&quot;")+'">'+
+    '<input class="g" type="number" step="1" placeholder="g" value="'+(g!=null?g:"")+'">'+
+    '<span class="ingcost"></span>'+
+    '<button class="x" title="retirer">✕</button>';
+  row.querySelector(".x").onclick=function(){ row.remove(); recomputeForm(); };
+  row.querySelector(".n").oninput=recomputeForm;
+  row.querySelector(".g").oninput=recomputeForm;
+  box.appendChild(row);
+}
+function readForm(){
+  var ings=[];
+  Array.prototype.forEach.call(document.querySelectorAll("#ingBox .ingline"),function(r){
+    var n=r.querySelector(".n").value.trim(), g=r.querySelector(".g").value;
+    if(n||g) ings.push({n:n,g:Number(g)||0});
+  });
+  return {
+    id:editing.id, nom:document.getElementById("edNom").value.trim(),
+    famille:document.getElementById("edFam").value,
+    data:{
+      pv:Number(document.getElementById("edPv").value)||0,
+      pv_unite:document.getElementById("edUnite").value,
+      lot:Number(document.getElementById("edLot").value)||0,
+      lot_unite:document.getElementById("edUnite").value==="kg"?"g":"piece",
+      loss:Number(document.getElementById("edLoss").value)||0.82,
+      rendement:Number(document.getElementById("edRend").value)||0,
+      ingredients:ings,
+      levain:(editing.data&&editing.data.levain)||undefined
+    }
+  };
+}
+function recomputeForm(){
+  var rec=readForm();
+  // coûts par ligne
+  Array.prototype.forEach.call(document.querySelectorAll("#ingBox .ingline"),function(r){
+    var n=r.querySelector(".n").value.trim(), g=Number(r.querySelector(".g").value)||0;
+    var cell=r.querySelector(".ingcost");
+    if(!n){ cell.textContent=""; cell.className="ingcost"; return; }
+    var pk=prixKg(n);
+    if(!pk.known){ cell.textContent="? coût"; cell.className="ingcost unk"; }
+    else{ cell.textContent=eur(g/1000*pk.p); cell.className="ingcost"; }
+  });
+  var c=computeCost(rec);
+  var box=document.getElementById("costBox"); var rows=[];
+  rows.push('<div class="cl">Coût matières / lot <b>'+eur(c.matiere)+'</b></div>');
+  rows.push('<div class="cl">+ charges variables ('+pct(c.rate)+') <b>'+eur(c.revient-c.matiere)+'</b></div>');
+  rows.push('<div class="cl">Coût de revient / lot <b class="big">'+eur(c.revient)+'</b></div>');
+  if(c.unite==="kg"){
+    rows.push('<div class="cl">Produit cuit / lot <b>'+(Math.round(c.kg*100)/100).toLocaleString("fr-FR")+' kg</b></div>');
+    rows.push('<div class="cl">Coût de revient / kg <b>'+eur(c.revientKg)+'</b></div>');
+    rows.push('<div class="cl">Prix de vente / kg <b>'+eur(c.pv)+'</b></div>');
+    rows.push('<div class="cl">Marge / kg <span class="mg'+(c.margePct<0.4?" low":"")+'">'+eur(c.margeUnite)+'</span></div>');
+  }else{
+    rows.push('<div class="cl">Unités / lot <b>'+(c.n||0)+'</b></div>');
+    rows.push('<div class="cl">Coût de revient / pièce <b>'+eur(c.revientUnite)+'</b></div>');
+    rows.push('<div class="cl">Prix de vente / pièce <b>'+eur(c.pv)+'</b></div>');
+    rows.push('<div class="cl">Marge / pièce <span class="mg'+(c.margePct<0.4?" low":"")+'">'+eur(c.margeUnite)+'</span></div>');
+  }
+  rows.push('<div class="cl">Marge sur le lot <span class="mg'+(c.margePct<0.4?" low":"")+'big">'+eur(c.margeLot)+' · '+pct(c.margePct)+'</span></div>');
+  if(c.unknowns.length) rows.push('<div class="cl" style="color:var(--rd)">⚠ sans coût : '+escH(c.unknowns.join(", "))+' → ajoutez-les dans « Matières »</div>');
+  box.innerHTML=rows.join("");
+}
+function saveRec(){
+  var rec=readForm();
+  if(!rec.nom){ alert("Donnez un nom à la recette."); return; }
+  if(!rec.id) rec.id=slug(rec.nom);
+  var maxPos=RECETTES.filter(function(r){return r.famille===rec.famille;}).reduce(function(m,r){return Math.max(m,r.position||0);},0);
+  var payload={id:rec.id,nom:rec.nom,famille:rec.famille,data:rec.data,updated_at:new Date().toISOString()};
+  if(!editing.id) payload.position=maxPos+10;
+  setNet("Enregistrement…");
+  sb("recettes",{method:"POST",body:JSON.stringify(payload)}).then(function(r){
+    if(!r.ok) throw 0;
+    setNet("Enregistré ✓"); closeEdit(); loadAll();
+  }).catch(function(){ setNet("Échec"); alert("Enregistrement impossible."); });
+}
+function deleteRec(){
+  if(!editing||!editing.id) return;
+  if(!confirm("Supprimer définitivement « "+editing.nom+" » ?")) return;
+  setNet("Suppression…");
+  sb("recettes?id=eq."+encodeURIComponent(editing.id),{method:"DELETE"}).then(function(r){
+    setNet("Supprimé"); closeEdit(); loadAll();
+  }).catch(function(){ setNet("Échec"); });
+}
+
+/* ---------- Matières ---------- */
+function renderMat(){
+  var box=document.getElementById("matList");
+  var names=Object.keys(MAT).sort();
+  if(!names.length){ box.innerHTML='<div class="empty">Aucune matière.</div>'; return; }
+  box.innerHTML=names.map(function(n){
+    return '<div class="mat" data-n="'+escH(n)+'"><span class="mn">'+escH(n)+'</span>'+
+      '<input class="mp" type="number" step="0.01" value="'+MAT[n]+'"><span class="u">€/kg</span></div>';
+  }).join("");
+  Array.prototype.forEach.call(box.querySelectorAll(".mat"),function(el){
+    var n=el.getAttribute("data-n");
+    el.querySelector(".mp").onchange=function(){
+      var p=Number(this.value)||0;
+      setNet("Enregistrement…");
+      sb("matieres?nom=eq."+encodeURIComponent(n),{method:"PATCH",body:JSON.stringify({prix_kg:p,updated_at:new Date().toISOString()})})
+        .then(function(r){ if(!r.ok)throw 0; MAT[n]=p; fillMatDatalist(); renderList(); setNet("Enregistré ✓"); })
+        .catch(function(){ setNet("Échec"); });
+    };
+  });
+}
+function addMat(){
+  var nom=document.getElementById("newMatNom").value.trim();
+  var prix=Number(document.getElementById("newMatPrix").value)||0;
+  if(!nom){ alert("Nom de la matière ?"); return; }
+  setNet("Enregistrement…");
+  sb("matieres",{method:"POST",body:JSON.stringify({nom:nom,prix_kg:prix,updated_at:new Date().toISOString()})})
+    .then(function(r){ if(!r.ok)throw 0; MAT[nom]=prix; document.getElementById("newMatNom").value="";document.getElementById("newMatPrix").value="";
+      fillMatDatalist(); renderMat(); renderList(); setNet("Ajouté ✓"); })
+    .catch(function(){ setNet("Échec"); alert("Ajout impossible (le nom existe peut-être déjà)."); });
+}
+
+/* ---------- Onglets ---------- */
+function showTab(which){
+  document.getElementById("tabRec").classList.toggle("on",which==="rec");
+  document.getElementById("tabProd").classList.toggle("on",which==="prod");
+  document.getElementById("tabMat").classList.toggle("on",which==="mat");
+  document.getElementById("paneRec").classList.toggle("hidden",which!=="rec");
+  document.getElementById("paneProd").classList.toggle("hidden",which!=="prod");
+  document.getElementById("paneMat").classList.toggle("hidden",which!=="mat");
+  if(which==="prod" && !prodLoaded){ prodLoaded=true; initProd(); }
+}
+
+/* ---------- Production / bilan ---------- */
+var PRODFMT=[{key:"baguette",poids:250},{key:"pave400",poids:400},{key:"boule",poids:500},{key:"pave1kg",poids:1000}];
+var prodLoaded=false, prodDay=null, prodQty={};
+function isoToday(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function initProd(){
+  prodDay=isoToday();
+  document.getElementById("prodDate").value=prodDay;
+  document.getElementById("prodDate").onchange=function(){ prodDay=this.value||isoToday(); loadProd(); };
+  document.getElementById("btnImport").onclick=importPetrin;
+  document.getElementById("btnSaveProd").onclick=saveProd;
+  loadProd();
+}
+function loadProd(){
+  setNet("Chargement prod…");
+  sb("productions?day=eq."+encodeURIComponent(prodDay)+"&select=data").then(function(r){return r.ok?r.json():[];})
+    .then(function(rows){ prodQty=(rows[0]&&rows[0].data)||{}; renderProd(); setNet("Prêt ✓"); })
+    .catch(function(){ prodQty={}; renderProd(); setNet("Hors ligne"); });
+}
+function renderProd(){
+  var list=document.getElementById("prodList");
+  if(!RECETTES.length){ list.innerHTML='<div class="empty">Ajoutez d\'abord des recettes.</div>'; document.getElementById("prodBilan").innerHTML=""; return; }
+  var html="";
+  FAMILLES.forEach(function(f){
+    var rows=RECETTES.filter(function(r){return r.famille===f.k;});
+    if(!rows.length) return;
+    html+='<div class="pfam">'+f.label+'</div>';
+    rows.forEach(function(r){
+      var u=(r.data&&r.data.pv_unite==="kg")?"kg":"pc";
+      var q=prodQty[r.id]!=null?prodQty[r.id]:"";
+      html+='<div class="prow" data-id="'+r.id+'"><span class="pn">'+escH(r.nom)+'</span>'+
+        '<input class="pq" type="number" step="'+(u==="kg"?"0.1":"1")+'" value="'+q+'" placeholder="0">'+
+        '<span class="pu">'+u+'</span><span class="pf"></span></div>';
+    });
+  });
+  list.innerHTML=html;
+  Array.prototype.forEach.call(list.querySelectorAll(".prow .pq"),function(inp){
+    inp.oninput=function(){ var id=inp.closest(".prow").getAttribute("data-id"); var v=Number(inp.value)||0; if(v>0) prodQty[id]=v; else delete prodQty[id]; computeBilan(); };
+  });
+  computeBilan();
+}
+function rowCost(rec,qty){
+  var c=computeCost(rec);
+  if((rec.data&&rec.data.pv_unite)==="kg") return {revient:qty*c.revientKg, ca:qty*c.pv};
+  return {revient:qty*c.revientUnite, ca:qty*c.pv};
+}
+function computeBilan(){
+  var totR=0,totCA=0;
+  Array.prototype.forEach.call(document.querySelectorAll("#prodList .prow"),function(row){
+    var id=row.getAttribute("data-id"); var rec=RECETTES.find(function(r){return r.id===id;});
+    var q=Number(row.querySelector(".pq").value)||0;
+    var pf=row.querySelector(".pf");
+    if(!rec||q<=0){ pf.innerHTML=""; return; }
+    var rc=rowCost(rec,q); totR+=rc.revient; totCA+=rc.ca;
+    pf.innerHTML='revient '+eur(rc.revient)+' · <b>PV '+eur(rc.ca)+'</b>';
+  });
+  var marge=totCA-totR, pctv=totCA>0?marge/totCA:0;
+  document.getElementById("prodBilan").innerHTML=
+    '<div class="cl">Total coût de revient <b class="big">'+eur(totR)+'</b></div>'+
+    '<div class="cl">Total prix de vente <b class="big">'+eur(totCA)+'</b></div>'+
+    '<div class="cl">Marge potentielle <span class="mg'+(pctv<0.4?" low":"")+' big">'+eur(marge)+' · '+pct(pctv)+'</span></div>';
+}
+function importPetrin(){
+  setNet("Import…");
+  Promise.all([
+    sb("petrin_days?day=eq."+encodeURIComponent(prodDay)+"&select=data").then(function(r){return r.ok?r.json():[];}),
+    sb("petrin_days?day=eq."+encodeURIComponent(prodDay+"#v")+"&select=data").then(function(r){return r.ok?r.json():[];})
+  ]).then(function(res){
+    var pains=(res[0][0]&&res[0][0].data)||{};
+    var vienn=(res[1][0]&&res[1][0].data)||{};
+    var byNom={}; RECETTES.forEach(function(r){ byNom[r.nom]=r; });
+    var miss=[];
+    // Pains : commande par format → kg
+    Object.keys(pains).forEach(function(nom){
+      var rec=byNom[nom]; if(!rec){ miss.push(nom); return; }
+      var o=pains[nom]||{}, kg=0;
+      PRODFMT.forEach(function(f){ kg+=(Number(o[f.key])||0)*f.poids/1000; });
+      if(kg>0) prodQty[rec.id]=Math.round(kg*10)/10;
+    });
+    // Viennoiseries / autres : quantité par pièce
+    Object.keys(vienn).forEach(function(nom){
+      var rec=byNom[nom]; if(!rec){ miss.push(nom); return; }
+      var q=Number(vienn[nom])||0; if(q>0) prodQty[rec.id]=q;
+    });
+    renderProd();
+    setNet("Importé ✓");
+    var msg="Commande du "+prodDay+" importée.";
+    if(miss.length) msg+="\n\nNon trouvées dans les recettes (ajoutez-les) :\n• "+miss.join("\n• ");
+    alert(msg);
+  }).catch(function(){ setNet("Échec import"); });
+}
+function saveProd(){
+  setNet("Enregistrement…");
+  sb("productions",{method:"POST",body:JSON.stringify({day:prodDay,data:prodQty,updated_at:new Date().toISOString()})})
+    .then(function(r){ if(!r.ok)throw 0; document.getElementById("prodHint").textContent="Enregistré ✓"; setNet("Enregistré ✓"); })
+    .catch(function(){ setNet("Échec"); alert("Enregistrement impossible (table « productions » créée ?)."); });
+}
+
+/* ---------- Init ---------- */
+document.getElementById("tabRec").onclick=function(){ showTab("rec"); };
+document.getElementById("tabProd").onclick=function(){ showTab("prod"); };
+document.getElementById("tabMat").onclick=function(){ showTab("mat"); };
+document.getElementById("btnNew").onclick=function(){ openEdit(null); };
+document.getElementById("btnAddIng").onclick=function(){ addIngRow("",""); };
+document.getElementById("btnSave").onclick=saveRec;
+document.getElementById("btnCancel").onclick=closeEdit;
+document.getElementById("btnDelete").onclick=deleteRec;
+document.getElementById("btnAddMat").onclick=addMat;
+document.getElementById("edUnite").onchange=function(){ syncUniteUI(); recomputeForm(); };
+document.getElementById("edFam").onchange=recomputeForm;
+document.getElementById("edPv").oninput=recomputeForm;
+document.getElementById("edRend").oninput=recomputeForm;
+document.getElementById("edLot").oninput=recomputeForm;
+document.getElementById("edLoss").oninput=recomputeForm;
+loadAll();
+</script>
+</body>
+</html>
