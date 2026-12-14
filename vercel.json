@@ -13,6 +13,8 @@
     { "source": "/ticket", "destination": "/ticket.html" },
     { "source": "/petrin", "destination": "/petrin.html" },
     { "source": "/petrin-vienn", "destination": "/petrin-vienn.html" },
+    { "source": "/petrin-recettes", "destination": "/petrin-recettes.html" },
+    { "source": "/petrin-petrissee", "destination": "/petrin-petrissee.html" },
     { "source": "/commander", "destination": "/commander.html" },
     { "source": "/nos-instants", "destination": "/nos-instants.html" },
     { "source": "/avis", "destination": "/avis.html" },
