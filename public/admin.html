@@ -909,6 +909,7 @@ function invTotal(items){ return (items||[]).reduce((s,it)=>s+(Number(it.qty)||0
 let invFormReady=false;
 async function loadInvoices(){
   if(!invFormReady){ resetInvForm(); invFormReady=true; }
+  loadInvCatalogue();
   try{ INVOICES = await sbFetch("invoices?type=eq."+invKind+"&select=*&order=year.desc,seq.desc"); }catch(e){ INVOICES=[]; }
   if(!Array.isArray(INVOICES)) INVOICES=[];
   renderInvoices();
@@ -919,7 +920,10 @@ function addInvLine(label,qty,pu,desc){
   const row=document.createElement("div"); row.className="invline";
   row.style.cssText="margin-bottom:10px;padding-bottom:9px;border-bottom:1px dashed var(--bs,#e5ddce)";
   row.innerHTML='<div style="display:flex;gap:6px;align-items:center">'
-    +'<input class="fi il-label" style="flex:1;min-width:120px" placeholder="Désignation (ex. Brunch du lendemain de mariage)" value="'+escF(label||"")+'" oninput="calcInvTotal()">'
+    +'<div class="il-acwrap" style="position:relative;flex:1;min-width:120px">'
+      +'<input class="fi il-label" style="width:100%" autocomplete="off" placeholder="Désignation — tapez pour chercher dans le catalogue" value="'+escF(label||"")+'" oninput="calcInvTotal()">'
+      +'<div class="il-ac" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:40;background:#fff;border:1px solid var(--bs,#e5ddce);border-top:none;border-radius:0 0 9px 9px;max-height:280px;overflow:auto;box-shadow:0 16px 36px -14px rgba(0,0,0,.35)"></div>'
+    +'</div>'
     +'<input class="fi il-qty" type="number" step="1" min="0" style="width:60px;text-align:center" value="'+(qty!=null?qty:1)+'" oninput="calcInvTotal()" title="Quantité">'
     +'<input class="fi il-pu" type="number" step="0.01" min="0" style="width:92px;text-align:right" placeholder="PU €" value="'+(pu!=null?pu:"")+'" oninput="calcInvTotal()" title="Prix unitaire net">'
     +'<button class="btn bg bsm" style="padding:4px 8px" onclick="this.closest(\'.invline\').remove();calcInvTotal()">✕</button></div>'
@@ -933,6 +937,63 @@ function addInvLine(label,qty,pu,desc){
     +'<div class="fi il-desc" contenteditable="true" data-ph="Descriptif (optionnel) — ex. pains au levain, viennoiseries, café/thé…" style="width:100%;margin-top:4px;min-height:54px;max-height:280px;overflow:auto;font-size:12px;line-height:1.5"></div>';
   box.appendChild(row);
   const ed=row.querySelector(".il-desc"); if(ed) ed.innerHTML=descToHtml(desc||"");
+  bindInvAutocomplete(row);
+}
+// ── Catalogue produits → suggestions sur la désignation (devis & factures) ──
+let INV_CAT=null, invCatLoading=null;
+async function loadInvCatalogue(force){
+  if(INV_CAT && !force) return INV_CAT;
+  if(invCatLoading) return invCatLoading;
+  invCatLoading=(async()=>{
+    try{
+      if(allProducts && allProducts.length){
+        INV_CAT=allProducts.filter(p=>p&&p.name&&p.active!==false);
+      } else {
+        const rows=await fetchAllP("products?select=name,price,cat,description,sold_by_weight,active&order=cat.asc,position.asc");
+        INV_CAT=(rows||[]).filter(p=>p&&p.name&&p.active!==false);
+      }
+    }catch(e){ INV_CAT=INV_CAT||[]; }
+    invCatLoading=null; return INV_CAT;
+  })();
+  return invCatLoading;
+}
+function invNorm(s){ return String(s==null?"":s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,""); }
+function bindInvAutocomplete(row){
+  const inp=row.querySelector(".il-label"), dd=row.querySelector(".il-ac");
+  if(!inp||!dd) return;
+  const puInp=row.querySelector(".il-pu"), descEd=row.querySelector(".il-desc");
+  let matches=[], activeIdx=-1;
+  function close(){ dd.style.display="none"; dd.innerHTML=""; matches=[]; activeIdx=-1; }
+  function hi(){ Array.from(dd.children).forEach((c,i)=>{ c.style.background=(i===activeIdx)?"#F3E7DA":""; }); const el=dd.children[activeIdx]; if(el&&el.scrollIntoView) el.scrollIntoView({block:"nearest"}); }
+  function open(){
+    const cat=INV_CAT||[]; const q=invNorm(inp.value.trim());
+    if(!q){ close(); return; }
+    matches=cat.filter(p=>invNorm(p.name).includes(q)||invNorm(p.cat).includes(q)).slice(0,16);
+    if(!matches.length){ close(); return; }
+    dd.innerHTML=matches.map((p,i)=>'<div class="il-acopt" data-i="'+i+'" style="padding:8px 10px;cursor:pointer;border-bottom:1px solid #f3ece0;display:flex;justify-content:space-between;gap:10px;align-items:center">'
+      +'<span style="min-width:0;flex:1"><span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+escF(p.name)+'</span>'+(p.cat?'<span style="font-size:11px;color:var(--is)">'+escF(p.cat)+'</span>':'')+'</span>'
+      +'<span style="white-space:nowrap;font-size:12.5px;color:var(--bd);font-weight:600">'+(p.price!=null&&p.price!==""?eurF(p.price)+(p.sold_by_weight?"/kg":""):"")+'</span></div>').join("");
+    dd.style.display="block"; activeIdx=-1;
+  }
+  function pick(p){
+    if(!p) return;
+    inp.value=p.name;
+    if(puInp && p.price!=null && p.price!=="" && !p.sold_by_weight) puInp.value=p.price;
+    if(descEd && !((descEd.textContent||"").trim()) && p.description) descEd.innerHTML=descToHtml(p.description);
+    close(); calcInvTotal();
+    if(puInp && (!puInp.value||Number(puInp.value)<=0)) puInp.focus();
+  }
+  inp.addEventListener("focus",()=>{ loadInvCatalogue().then(()=>{ if(inp.value.trim()) open(); }); });
+  inp.addEventListener("input",()=>{ if(!INV_CAT){ loadInvCatalogue().then(open); } else open(); });
+  inp.addEventListener("keydown",(e)=>{
+    if(dd.style.display==="none") return;
+    if(e.key==="ArrowDown"){ e.preventDefault(); activeIdx=Math.min(matches.length-1,activeIdx+1); hi(); }
+    else if(e.key==="ArrowUp"){ e.preventDefault(); activeIdx=Math.max(0,activeIdx-1); hi(); }
+    else if(e.key==="Enter"){ if(activeIdx>=0){ e.preventDefault(); pick(matches[activeIdx]); } }
+    else if(e.key==="Escape"){ close(); }
+  });
+  dd.addEventListener("mousedown",(e)=>{ const o=e.target.closest(".il-acopt"); if(!o) return; e.preventDefault(); pick(matches[Number(o.getAttribute("data-i"))]); });
+  document.addEventListener("click",(e)=>{ if(!row.contains(e.target)) close(); });
 }
 function calcInvTotal(){
   let t=0; document.querySelectorAll("#if-lines .invline").forEach(r=>{ t+=(parseFloat((r.querySelector(".il-qty")||{}).value)||0)*(parseFloat((r.querySelector(".il-pu")||{}).value)||0); });
