@@ -1170,10 +1170,20 @@ function setLieu(name){
 }
 function loadLieux(){
   if(!navigator.onLine) return;
-  sbFetch("caisse_ventes?select=lieu&lieu=not.is.null&order=created_at.desc&limit=500").then(function(r){ return r.json(); }).then(function(d){
-    if(!Array.isArray(d)) return; var changed=false;
-    d.forEach(function(x){ var n=(x.lieu||"").trim(); if(n && lieuxConnus.indexOf(n)<0){ lieuxConnus.push(n); changed=true; } });
-    if(changed) LS.set("caisse_lieux", lieuxConnus);
+  Promise.all([
+    // marchés actifs gérés dans le back-office (Points relais, type « market »)
+    sbFetch("pickup_points?type=eq.market&active=eq.true&select=name,position&order=position.asc").then(function(r){ return r.json(); }).catch(function(){ return []; }),
+    // + les lieux déjà utilisés dans des ventes passées
+    sbFetch("caisse_ventes?select=lieu&lieu=not.is.null&order=created_at.desc&limit=500").then(function(r){ return r.json(); }).catch(function(){ return []; })
+  ]).then(function(res){
+    var mk = Array.isArray(res[0]) ? res[0] : [];
+    var vt = Array.isArray(res[1]) ? res[1] : [];
+    var finalList = [];
+    function add(n){ n=(n||"").trim(); if(n && finalList.indexOf(n)<0) finalList.push(n); }
+    mk.forEach(function(m){ add(m.name); });   // marchés back-office d'abord (ordre du back-office)
+    lieuxConnus.forEach(add);                   // puis les lieux déjà connus sur cet appareil
+    vt.forEach(function(x){ add(x.lieu); });    // puis les lieux issus des ventes passées
+    if(finalList.length){ lieuxConnus = finalList; LS.set("caisse_lieux", lieuxConnus); }
   }).catch(function(){});
 }
 document.getElementById("btnLieu").onclick = function(){
